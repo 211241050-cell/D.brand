@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuaraBrand · Dashboard Analisis Sentimen Brand</title>
+<link rel="icon" href="img/logo-suarabrand.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Fredoka:wght@500;600&family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&family=Poppins:wght@600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+/* ===== Warna & dasar. Ubah warna dashboard di sini ===== */
+:root{--ink:#0F1B3A;--ink2:#5A6785;--bg:#F4F6FB;--card:#fff;--line:#E6EAF2;--aksen:#2563EB;--pos:#1F9D6B;--net:#8A96A8;--neg:#D64560;--hero:radial-gradient(900px 300px at 85% -20%,rgba(96,165,250,.35),transparent 60%),linear-gradient(135deg,#0B1530,#1B3A8C 70%,#2563EB);--hfont:"Plus Jakarta Sans",system-ui,sans-serif;--badge:#2563EB;--badgeink:#fff;--r:16px;--sh:0 1px 2px rgba(15,27,58,.05),0 10px 28px rgba(15,27,58,.06)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:3px solid #F2A541;outline-offset:2px}
+/* Hero */
+.hero{position:relative;overflow:hidden;background:var(--hero);color:#fff;padding:14px 0 26px}
+.hero .wrap{position:relative;z-index:1}
+.hero::before,.hero::after{content:"";position:absolute;left:0;right:0;pointer-events:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.merek{display:flex;gap:10px;align-items:center;min-width:0}
+.merek b{font-family:var(--hfont);display:block;font-size:1.05rem;line-height:1.2}
+.merek span{display:block;font-size:.78rem;color:#C5D2EE}
+.hero h1{font-family:var(--hfont);font-size:clamp(1.5rem,5.2vw,2.4rem);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+.hero .sub{margin:0 0 4px;color:#C5D2EE;max-width:60ch}
+.rentang-data{margin:0 0 16px;font-size:.82rem;color:#9FB3E0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:#C5D2EE;max-width:320px}
+select,input[type=search],input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-width:0;min-height:44px}
+.tombol{font:inherit;font-weight:700;padding:10px 16px;min-height:44px;border:0;border-radius:10px;background:var(--aksen);color:#fff;cursor:pointer}
+.tombol:hover{filter:brightness(.92)}
+.tombol.ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
+.tombol.ghost:hover{background:rgba(255,255,255,.24)}
+.tombol.sekunder{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:6px 12px;min-height:36px;font-size:.85rem}
+/* Filter brand (menempel di atas saat scroll) */
+.chipbar{position:sticky;top:0;z-index:20;background:rgba(244,246,251,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;padding-top:10px;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:.88rem;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip.aktif{background:var(--aksen);border-color:var(--aksen);color:#fff}
+.chip-logo{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#fff}
+main{padding:18px 0 36px}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.9rem}
+.banner.dummy{background:#FFF4DB;border:1px solid #F2C86B;color:#6B4A00}
+.banner.err{background:#FDE8EC;border:1px solid #F1A5B3;color:#7A1C2E}
+.banner.ok{background:#E6F6EF;border:1px solid #9AD8BC;color:#14583D}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.grid>*{min-width:0}
+.g-brand{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g-kpi{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.card h2{font-family:var(--hfont);font-size:1.05rem;margin:0 0 2px;letter-spacing:-.01em}
+.card .ket{font-size:.82rem;color:var(--ink2);margin:0 0 12px}
+/* Kartu brand */
+button.kb{font:inherit;text-align:left;cursor:pointer;color:inherit;display:flex;gap:14px;align-items:center;border-top:4px solid var(--bc);transition:transform .15s}
+button.kb:hover{transform:translateY(-2px)}
+button.kb.aktif{box-shadow:0 0 0 2px var(--bc),var(--sh)}
+.logo-brand{width:64px;height:64px;flex:0 0 64px;border-radius:14px;object-fit:contain;border:1px solid var(--line);background:#fff}
+.logo-mini{width:22px;height:22px;flex:0 0 22px;border-radius:5px;object-fit:contain;border:1px solid var(--line);vertical-align:middle;margin-right:6px;background:#fff}
+.kb .info{flex:1;min-width:0}
+.kb .nm{font-family:var(--hfont);font-weight:800;font-size:1.1rem;line-height:1.2}
+.kb .an{font-size:.76rem;color:var(--ink2);margin-bottom:8px}
+.mini{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line)}
+.mini .pos{background:var(--pos)}.mini .net{background:var(--net)}.mini .neg{background:var(--neg)}
+.kb .ang{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:.82rem;color:var(--ink2)}
+.nss{font-weight:700;padding:0 8px;border-radius:99px;background:#EEF1F6;color:var(--ink)}
+.nss.p{background:#DDF3EA;color:#0E6B47}.nss.n{background:#FBE1E6;color:#9B2238}
+/* Kotak angka */
+.kpi{position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--kc,var(--aksen))}
+.kpi.pos{--kc:var(--pos)}.kpi.net{--kc:var(--net)}.kpi.neg{--kc:var(--neg)}.kpi.nss{--kc:var(--ink)}
+.kpi .lb{font-size:.8rem;color:var(--ink2);font-weight:600}
+.kpi .nilai{font-family:var(--hfont);font-size:clamp(1.6rem,4.5vw,2.1rem);font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.kpi .pers{font-size:.8rem;color:var(--ink2)}
+.kotak-chart{position:relative;height:290px}
+.baris-alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.baris-alat input[type=search]{flex:1 1 220px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#F7F9FD;position:sticky;top:0;font-size:.78rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em}
+tbody tr:nth-child(even){background:#FAFBFE}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.lencana{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:700;color:#fff}
+.lencana.positif{background:var(--pos)}.lencana.netral{background:var(--net)}.lencana.negatif{background:var(--neg)}
+/* Narasi */
+.ringkas{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.ringkas li{background:#F7F9FD;border-left:4px solid var(--aksen);border-radius:10px;padding:10px 14px;font-size:.92rem;margin:0}
+.periode{border-left:2px solid var(--line);padding:2px 0 14px 14px;margin-left:6px;position:relative}
+.periode::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--aksen)}
+.periode strong{display:block}
+.periode p{margin:2px 0;font-size:.9rem;color:var(--ink2)}
+.uji-hasil{margin-top:8px;font-size:.92rem}
+footer{color:var(--ink2);font-size:.8rem;padding-bottom:30px}
+/* ===== Tema per brand: berganti otomatis saat brand dipilih (atribut data-tema di <html>) ===== */
+.badge-tema{display:inline-block;background:var(--badge);color:var(--badgeink);font-weight:700;font-size:.78rem;padding:4px 12px;border-radius:99px;margin-bottom:8px}
+.hero-logo{position:absolute;right:16px;bottom:0;width:112px;height:112px;object-fit:contain;background:#fff;border:3px solid rgba(255,255,255,.9);border-radius:var(--r);box-shadow:0 12px 30px rgba(0,0,0,.28)}
+/* Photomatics: biru listrik dan pil merah, lajur film foto */
+html[data-tema=photomatics]{--aksen:#1B3BE5;--bg:#EEF2FF;--ink:#0A1A6B;--hero:#1B3BE5;--badge:#F0413A;--r:22px;--hfont:"Archivo",system-ui,sans-serif}
+html[data-tema=photomatics] .hero::before,html[data-tema=photomatics] .hero::after{height:12px;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(255,255,255,.9) 6px 20px,transparent 20px 26px)}
+html[data-tema=photomatics] .hero::before{top:0}html[data-tema=photomatics] .hero::after{bottom:0}
+html[data-tema=photomatics] .card{border:2px solid #1B3BE5;box-shadow:0 6px 0 rgba(27,59,229,.18)}
+html[data-tema=photomatics] h1{letter-spacing:-.03em}
+/* Haus: gradasi ungu, magenta, oranye dan pola segitiga seperti gelas */
+html[data-tema=haus]{--aksen:#9B2FB0;--bg:#FBF3FF;--ink:#3B0F4F;--hero:linear-gradient(120deg,#5B2A8C,#D6338A 58%,#F58220);--badge:#F58220;--r:24px;--hfont:"Poppins",system-ui,sans-serif}
+html[data-tema=haus] .card{border:1px solid #EBD3F5;box-shadow:0 14px 32px rgba(155,47,176,.14)}
+/* Mixue: merah ceria, titik salju, bentuk sangat bulat */
+html[data-tema=mixue]{--aksen:#E4202C;--bg:#FFF3F3;--ink:#5C0A12;--hero:#E4202C;--badge:#F6B93B;--badgeink:#5C0A12;--r:30px;--hfont:"Fredoka",system-ui,sans-serif}
+html[data-tema=mixue] .card{border:2px solid #FFD0D3;box-shadow:0 8px 0 rgba(228,32,44,.13)}
+html[data-tema=mixue] .chip,html[data-tema=mixue] .tombol{border-radius:99px}
+/* KFC: merah tua, hitam, huruf tegas, bayangan keras, lajur garis ember */
+html[data-tema=kfc]{--aksen:#B5121B;--bg:#F6F2EF;--ink:#1A1A1A;--hero:#B5121B;--badge:#111;--r:6px;--hfont:"Oswald",system-ui,sans-serif}
+html[data-tema=kfc] .hero::after{bottom:0;height:12px;background:repeating-linear-gradient(90deg,#fff 0 20px,#B5121B 20px 40px)}
+html[data-tema=kfc] h1,html[data-tema=kfc] .card h2,html[data-tema=kfc] .kb .nm{text-transform:uppercase;letter-spacing:.03em}
+html[data-tema=kfc] .card{border:2px solid #111;box-shadow:5px 5px 0 #111}
+html[data-tema=kfc] .chip,html[data-tema=kfc] .tombol,html[data-tema=kfc] select,html[data-tema=kfc] input{border-radius:6px}
+@media (max-width:720px){.hero-logo{width:72px;height:72px;border-width:2px}.fld{max-width:calc(100% - 92px)}}
+/* ===== Animasi dan komponen tambahan ===== */
+@keyframes naik{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes isi{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes film{to{background-position:26px 0}}
+@keyframes garis{to{background-position:40px 0}}
+.anim .g-brand .card,.anim .g-kpi .card,.anim .badge-tema{animation:naik .55s cubic-bezier(.2,.7,.2,1) backwards}
+.anim .g-kpi .card:nth-child(2),.anim .g-brand .card:nth-child(2){animation-delay:.07s}.anim .g-kpi .card:nth-child(3),.anim .g-brand .card:nth-child(3){animation-delay:.14s}
+.anim .g-kpi .card:nth-child(4),.anim .g-brand .card:nth-child(4){animation-delay:.21s}.anim .g-kpi .card:nth-child(5){animation-delay:.28s}
+.mini{animation:isi .9s ease-out}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.tampil{opacity:1;transform:none}
+html[data-tema=photomatics] .hero::before,html[data-tema=photomatics] .hero::after{background:linear-gradient(90deg,transparent 0 6px,rgba(255,255,255,.9) 6px 20px,transparent 20px 26px) 0 0/26px 12px repeat-x;animation:film 3.6s linear infinite}
+html[data-tema=kfc] .hero::after{background:linear-gradient(90deg,#fff 0 20px,#B5121B 20px 40px) 0 0/40px 12px repeat-x;animation:garis 1.6s linear infinite}
+.aksi{display:flex;gap:8px;flex-wrap:wrap}
+.topbar{flex-wrap:wrap}
+.card,.chip,.tombol{transition:transform .15s,box-shadow .2s,background .2s,border-color .2s}
+.g-kata{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.sub-h{font-size:.85rem;margin:0 0 8px;color:var(--ink2)}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.kata{padding:4px 10px;border-radius:99px;font-size:.84rem;font-weight:600}
+.kata.p{background:#DDF3EA;color:#0E6B47}.kata.n{background:#FBE1E6;color:#9B2238}
+.kata b{opacity:.6;font-weight:700;margin-left:6px;font-size:.78rem}
+.tambah{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 8px 8px 0;padding:6px 10px;border:1px dashed var(--line);border-radius:12px}
+.cara summary{cursor:pointer;font-weight:700;font-family:var(--hfont)}
+.cara ol{margin:10px 0 0;padding-left:20px;font-size:.92rem;color:var(--ink2)}
+.cara li{margin-bottom:4px}
+.td-mini{min-width:90px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== Animasi khusus tiap brand ===== */
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+/* Photomatics: foto melayang, kilat kamera */
+/* Haus: gelembung boba naik, ombak di dasar */
+/* Mixue: salju jatuh dan bintang berkelip */
+/* KFC: percikan api naik, kilau menyapu */
+/* Judul dan logo: masuk dan bergerak sesuai karakter brand */
+/* Kartu: cara masuk dan reaksi saat disentuh berbeda tiap brand */
+@keyframes jatuh{from{opacity:0;transform:translateY(-34px) rotate(-4deg)}70%{transform:translateY(5px) rotate(1deg)}to{opacity:1;transform:none}}
+@keyframes kenyal{from{opacity:0;transform:translateY(40px) scaleY(.85)}60%{transform:translateY(-7px) scaleY(1.04)}to{opacity:1;transform:none}}
+@keyframes meletup{from{opacity:0;transform:scale(.7)}60%{transform:scale(1.07)}to{opacity:1;transform:none}}
+@keyframes geserkeras{from{opacity:0;transform:translateX(-40px) skewX(-8deg)}to{opacity:1;transform:none}}
+html[data-tema=photomatics] .anim .g-brand .card,html[data-tema=photomatics] .anim .g-kpi .card{animation-name:jatuh;animation-duration:.7s}
+html[data-tema=haus] .anim .g-brand .card,html[data-tema=haus] .anim .g-kpi .card{animation-name:kenyal;animation-duration:.8s}
+html[data-tema=mixue] .anim .g-brand .card,html[data-tema=mixue] .anim .g-kpi .card{animation-name:meletup;animation-duration:.7s}
+html[data-tema=kfc] .anim .g-brand .card,html[data-tema=kfc] .anim .g-kpi .card{animation-name:geserkeras;animation-duration:.5s}
+@keyframes klik{from{transform:scale(.82)}to{transform:none}}
+.chip.aktif{animation:klik .45s cubic-bezier(.3,1.6,.5,1)}
+/* Tirai transisi saat pindah brand */
+/* Ledakan partikel saat tombol atau kartu diklik */
+/* ===== Animasi spektakuler: kanvas partikel, tilt 3D, tirai bertulisan ===== */
+#cHero{position:absolute;inset:0;width:100%;height:100%;display:block}
+#progres{position:fixed;top:0;left:0;width:100%;height:4px;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--aksen),var(--badge));box-shadow:0 0 12px var(--aksen);z-index:90}
+.kb{position:relative;overflow:hidden}
+@keyframes kedip{from{text-shadow:0 0 22px var(--kc,var(--aksen))}to{text-shadow:0 0 0 transparent}}
+.kpi .nilai.kedip{animation:kedip .9s ease-out}
+/* ===== Tirai transisi: logo brand beranimasi (bukan teks) ===== */
+#tirai{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#tiraiLogo{position:relative;width:min(44vmin,260px);aspect-ratio:1;object-fit:contain;background:#fff;border-radius:var(--r,22px);padding:12px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+/* Semua brand */
+#tirai.t-semua{background:#1B3A8C;animation:tSemua 1.2s ease-in-out both}
+@keyframes tSemua{0%{opacity:0}18%,70%{opacity:1}100%{opacity:0}}
+/* Photomatics: layar gelap, jepretan kamera, foto polaroid "dicetak" lalu jelas (lebih lambat) */
+#tirai.t-photomatics{background:#0A1A6B;animation:tFoto 2.6s ease-in-out both}
+@keyframes tFoto{0%{opacity:0}10%,84%{opacity:1}100%{opacity:0}}
+#tirai.t-photomatics::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:lampu 2.6s ease-out both}
+@keyframes lampu{0%,23%{opacity:0}26%{opacity:1}48%,100%{opacity:0}}
+/* Haus: layar gradasi naik, logo memantul seperti gelas, riak air */
+#tirai.t-haus{background:linear-gradient(180deg,#F58220,#D6338A,#5B2A8C);animation:tHaus 2s cubic-bezier(.7,0,.3,1) both}
+@keyframes tHaus{0%{opacity:1;transform:translateY(100%)}28%,66%{opacity:1;transform:none}100%{opacity:1;transform:translateY(-100%)}}
+/* Mixue: lingkaran merah melebar, logo memantul seperti jeli, lalu lingkaran menutup */
+#tirai.t-mixue{background:#E4202C;animation:tMixue 1.9s ease-in-out both}
+@keyframes tMixue{0%{opacity:1;clip-path:circle(0% at 50% 45%)}26%,72%{opacity:1;clip-path:circle(150% at 50% 45%)}100%{opacity:1;clip-path:circle(0% at 50% 45%)}}
+/* KFC: garis merah-putih menyapu, logo menghantam masuk dan bergetar */
+#tirai.t-kfc{background:repeating-linear-gradient(90deg,#B5121B 0 40px,#fff 40px 80px);animation:tKfc 1.8s cubic-bezier(.7,0,.3,1) both}
+@keyframes tKfc{0%{opacity:1;transform:translateX(-100%)}26%,68%{opacity:1;transform:none}100%{opacity:1;transform:translateX(100%)}}
+/* Halo cahaya berdenyut di sekitar logo header */
+/* ===== Animasi baru: huruf bergerak, cincin berputar, latar bernapas (tanpa efek kursor) ===== */
+body{overflow-x:clip}
+:root{--rgb:37,99,235}
+html[data-tema=photomatics]{--rgb:27,59,229}html[data-tema=haus]{--rgb:155,47,176}html[data-tema=mixue]{--rgb:228,32,44}html[data-tema=kfc]{--rgb:181,18,27}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38vmax 38vmax at 15% 20%,rgba(var(--rgb),.13),transparent 70%),radial-gradient(34vmax 34vmax at 85% 70%,rgba(var(--rgb),.10),transparent 70%);animation:blob 26s ease-in-out infinite alternate}
+@keyframes blob{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(4%,-3%,0) rotate(12deg)}}
+.hero h1,.hero .sub{text-shadow:0 2px 14px rgba(0,0,0,.28)}
+.kata-h{display:inline-block;white-space:nowrap}
+.huruf{display:inline-block}
+@keyframes hNaik{from{opacity:0;transform:translateY(.6em)}to{opacity:1;transform:none}}
+@keyframes hFilm{from{opacity:0;filter:blur(10px) brightness(3)}55%{opacity:1;filter:blur(3px) brightness(1.6)}to{opacity:1;filter:none}}
+@keyframes hTetes{from{opacity:0;transform:translateY(-.9em) scale(.6)}60%{opacity:1;transform:translateY(.12em) scale(1.08)}to{opacity:1;transform:none}}
+@keyframes hLetus{from{opacity:0;transform:scale(0) rotate(-20deg)}60%{opacity:1;transform:scale(1.3) rotate(8deg)}to{opacity:1;transform:none}}
+@keyframes hHantam{from{opacity:0;transform:translateY(-1.2em) scaleY(1.7)}70%{opacity:1;transform:translateY(.05em) scaleY(.9)}to{opacity:1;transform:none}}
+@keyframes hGelombang{0%,100%{transform:translateY(0)}50%{transform:translateY(-.08em)}}
+@keyframes hLoncat{0%,100%{transform:translateY(0)}50%{transform:translateY(-.06em) rotate(1.5deg)}}
+.anim .huruf{animation:hNaik .6s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 30ms) backwards}
+html[data-tema=photomatics] .anim .huruf{animation:hFilm .9s ease-out calc(var(--i) * 45ms) backwards}
+html[data-tema=haus] .anim .huruf{animation:hTetes .8s cubic-bezier(.3,1.4,.5,1) calc(var(--i) * 35ms) backwards,hGelombang 3.2s ease-in-out calc(1.4s + var(--i) * 90ms) infinite}
+html[data-tema=mixue] .anim .huruf{animation:hLetus .75s cubic-bezier(.3,1.5,.5,1) calc(var(--i) * 35ms) backwards,hLoncat 2.4s ease-in-out calc(1.4s + var(--i) * 70ms) infinite}
+html[data-tema=kfc] .anim .huruf{animation:hHantam .5s cubic-bezier(.2,.9,.3,1) calc(var(--i) * 25ms) backwards}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes putar{to{--ang:360deg}}
+.kb.aktif::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;background:conic-gradient(from var(--ang),var(--bc),transparent 30%,var(--bc) 60%,transparent 90%,var(--bc));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:putar 3.2s linear infinite}
+@keyframes sapu{from{left:-60%}to{left:140%}}
+.kpi::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-18deg);opacity:0}
+.anim .kpi::after{opacity:1;animation:sapu 1.1s ease-out .35s both}
+.reveal{transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+#tirai.t-photomatics #tiraiLogo{padding:14px 14px 46px;border-radius:6px}
+#tirai.t-kfc #tiraiLogo{box-shadow:8px 8px 0 #111}
+/* ===== Kartu grafik, legenda, daftar platform, kata pendorong, narasi ===== */
+.kartu-grafik{position:relative;overflow:hidden}
+.kartu-grafik::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--aksen),var(--badge))}
+.kepala-kartu{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.kepala-kartu h2,.kepala-kartu .ket{margin:0}
+.ikon{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--rgb),.12);color:var(--aksen)}
+.donat-wrap{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:center}
+.kotak-chart.kecil{flex:0 0 230px;width:230px;height:230px}
+.donat-tengah{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;line-height:1.1}
+.donat-tengah b{font-family:var(--hfont);font-size:1.7rem;letter-spacing:-.02em}
+.donat-tengah span{font-size:.75rem;color:var(--ink2)}
+.legenda{flex:1 1 180px;display:grid;gap:12px;min-width:0}
+.leg{display:grid;grid-template-columns:12px 1fr auto;gap:6px 10px;align-items:center;font-size:.88rem}
+.leg i{width:12px;height:12px;border-radius:4px}
+.leg b{font-variant-numeric:tabular-nums}
+.leg .garis{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.leg .garis span{display:block;height:100%;border-radius:inherit}
+@keyframes masukKiri{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes isiW{from{width:0}}
+@keyframes letusKata{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.tampil .leg{animation:masukKiri .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 110ms)}
+.tampil .leg .garis span,.tampil .vol span{animation:isiW 1.1s cubic-bezier(.2,.8,.2,1) .2s backwards}
+.plat-row{padding:12px 0;border-top:1px solid var(--line)}
+.plat-row:first-child{border-top:0}
+.plat-atas{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.plat-atas span:nth-child(2){color:var(--ink2);font-size:.82rem;flex:1}
+.vol{height:4px;background:var(--line);border-radius:99px;margin:8px 0 6px;overflow:hidden}
+.vol span{display:block;height:100%;background:var(--aksen);border-radius:inherit}
+.mini.tebal{height:12px}
+.plat-ket{font-size:.78rem;color:var(--ink2);margin-top:4px}
+.tampil .plat-row{animation:masukKiri .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 100ms)}
+.panel-kata{border-radius:14px;padding:14px;border:1px solid var(--line)}
+.panel-kata.pos{background:#F1FAF6;border-color:#CDEBDD}.panel-kata.neg{background:#FEF4F6;border-color:#F6D3DA}
+.sub-h{display:flex;align-items:center;gap:8px}
+.tanda{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:.9rem;line-height:1}
+.pos .tanda{background:var(--pos)}.neg .tanda{background:var(--neg)}
+.kata{display:inline-flex;align-items:center;gap:6px}
+.kata.p{background:linear-gradient(90deg,#BFE9D6 var(--p),#E3F5EC var(--p));color:#0E6B47}
+.kata.n{background:linear-gradient(90deg,#F6C3CC var(--p),#FBE6EA var(--p));color:#9B2238}
+.tampil .kata{animation:letusKata .55s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i) * 55ms)}
+.ringkas li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:#F7F9FD}
+.ringkas li strong{display:block}
+.ringkas li p{margin:2px 0 0}
+.ringkas .bulat{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;background:var(--aksen)}
+.ringkas li:nth-child(2) .bulat{background:#7C3AED}.ringkas li:nth-child(3) .bulat{background:var(--pos)}.ringkas li:nth-child(4) .bulat{background:#E0A21E}
+.tampil .ringkas li{animation:masukKiri .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 120ms)}
+.p-kep{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.delta{font-size:.78rem;font-weight:700}.delta.naik{color:var(--pos)}.delta.turun{color:var(--neg)}.delta.tetap{color:var(--ink2)}
+.periode .mini{margin:2px 0 6px;height:8px;max-width:360px}
+.tampil .periode{animation:masukKiri .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 70ms)}
+/* Perbaikan tampilan */
+.kpi{border-radius:min(var(--r),20px);padding:18px 22px}
+.nss{white-space:nowrap;flex:0 0 auto}
+.kb .ang{align-items:center;gap:6px 10px;flex-wrap:wrap}
+.rank{font-family:var(--hfont);font-size:.7rem;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(var(--rgb),.12);color:var(--aksen);vertical-align:middle;white-space:nowrap}
+/* Layar HP: kotak angka 2 kolom, tabel jadi kartu, tanpa geser ke samping */
+@media (max-width:720px){
+  .hero{padding-bottom:22px}
+  .g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi.tot,.kpi.nss{grid-column:1/-1}
+  .card{padding:14px}
+  .kotak-chart{height:250px}
+  .logo-brand{width:56px;height:56px;flex-basis:56px}
+  thead{display:none}
+  .scroll{border:0;max-height:70vh;overflow-x:hidden}
+  tbody tr{display:block;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:6px 4px;background:#fff!important}
+  td{display:flex;gap:8px;border:0;padding:3px 8px}
+  td::before{content:attr(data-label);flex:0 0 74px;color:var(--ink2);font-size:.78rem}
+  .tabel-kecil{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div id="progres" aria-hidden="true"></div>
+<div id="tirai" aria-hidden="true"><img id="tiraiLogo" alt=""></div>
+<header class="hero">
+ <div class="fx" id="fx" aria-hidden="true"><canvas id="cHero"></canvas></div>
+ <div class="wrap">
+  <div class="topbar">
+   <div class="merek">
+    <!-- Logo: gelembung komentar berisi tiga batang sentimen (positif, netral, negatif) -->
+    <svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="Logo SuaraBrand">
+     <rect width="48" height="48" rx="12" fill="#2563EB"/>
+     <path d="M10 10h28a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H26l-8 7v-7h-8a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z" fill="#fff"/>
+     <rect x="13" y="15" width="6" height="14" rx="1.5" fill="#1F9D6B"/>
+     <rect x="21" y="19" width="6" height="10" rx="1.5" fill="#8A96A8"/>
+     <rect x="29" y="23" width="6" height="6" rx="1.5" fill="#D64560"/>
+    </svg>
+    <div><b>SuaraBrand</b><span>Dengar suara pelanggan, ambil keputusan tepat.</span></div>
+   </div>
+   <div class="aksi"><button class="tombol ghost" id="btnUnduh" type="button">Unduh hasil</button><button class="tombol ghost" id="btnUnggah" type="button">Unggah CSV</button></div>
+   <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+  </div>
+  <span class="badge-tema" id="temaBadge" hidden></span>
+  <h1>Dashboard Analisis Sentimen Brand</h1>
+  <p class="sub">Perbandingan sentimen komentar media sosial untuk Photomatics, Haus, Mixue, dan KFC.</p>
+  <p class="rentang-data" id="periode"></p>
+  <label class="fld">Pilih brand
+   <select id="pilihBrand" aria-label="Filter brand"></select>
+  </label>
+  <img class="hero-logo" id="heroLogo" alt="" hidden>
+ </div>
+</header>
+<nav class="chipbar" aria-label="Pilih brand cepat"><div class="wrap chips" id="chips"></div></nav>
+
+<main class="wrap">
+ <div id="bannerDummy" class="banner dummy" hidden><strong>Data dummy.</strong> Angka di bawah berasal dari data contoh untuk uji coba, bukan data penelitian sebenarnya. Unggah CSV hasil scraping untuk menggantinya.</div>
+ <div id="pesan" class="banner" hidden></div>
+ <div id="kosongInfo" class="banner err" hidden></div>
+ <div id="pilihFile" class="banner err" hidden><label>Brand untuk file ini: <select id="brandFile"></select></label> <button class="tombol" id="btnBrandFile" type="button">Terapkan</button></div>
+
+ <section class="grid g-brand" id="kartuBrand" aria-label="Daftar brand"></section>
+
+ <section class="grid g-kpi" aria-label="Ringkasan angka">
+  <div class="card kpi tot"><div class="lb">Total komentar</div><div class="nilai" id="kTotal">0</div><div class="pers" id="kBrandAktif">Semua Brand</div></div>
+  <div class="card kpi pos"><div class="lb">% Positif</div><div class="nilai" id="kPos">0%</div><div class="pers" id="pPos">0 komentar</div></div>
+  <div class="card kpi net"><div class="lb">% Netral</div><div class="nilai" id="kNet">0%</div><div class="pers" id="pNet">0 komentar</div></div>
+  <div class="card kpi neg"><div class="lb">% Negatif</div><div class="nilai" id="kNeg">0%</div><div class="pers" id="pNeg">0 komentar</div></div>
+  <div class="card kpi nss"><div class="lb">Net sentiment score</div><div class="nilai" id="kNss">0</div><div class="pers">Rentang −100 sampai +100. (positif − negatif) ÷ total × 100</div></div>
+ </section>
+
+  <section class="grid g-2">
+  <div class="card kartu-grafik">
+   <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><div><h2>Proporsi sentimen</h2><p class="ket">Persentase komentar pada brand terpilih.</p></div></div>
+   <div class="donat-wrap">
+    <div class="kotak-chart kecil"><canvas id="cDonat"></canvas><div class="donat-tengah"><b id="dtTotal">0</b><span>komentar</span></div></div>
+    <div class="legenda" id="legDonat"></div>
+   </div>
+  </div>
+  <div class="card kartu-grafik">
+   <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><div><h2>Perbandingan antar brand</h2><p class="ket">Persen komentar per sentimen. Brand terpilih disorot.</p></div></div>
+   <div class="kotak-chart"><canvas id="cBar"></canvas></div>
+  </div>
+ </section>
+
+ <section class="card kartu-grafik" style="margin-bottom:14px">
+  <div class="baris-alat" style="justify-content:space-between">
+   <div class="kepala-kartu" style="margin:0"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/></svg></span><div><h2>Tren sentimen berdasarkan tanggal</h2><p class="ket" style="margin:0">Jumlah komentar per sentimen pada brand terpilih.</p></div></div>
+   <label class="fld" style="color:var(--ink2)">Rentang
+    <select id="pilihRentang"><option value="hari" selected>Harian</option><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option></select>
+   </label>
+  </div>
+  <div class="kotak-chart"><canvas id="cTren"></canvas></div>
+ </section>
+
+ <section class="grid g-2">
+  <div class="card kartu-grafik">
+   <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h7"/></svg></span><div><h2>10 kata terbanyak</h2><p class="ket">Kata umum (kata sambung dibuang) di komentar brand terpilih.</p></div></div>
+   <div class="kotak-chart"><canvas id="cKata"></canvas></div>
+  </div>
+  <div class="card kartu-grafik">
+   <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><div><h2>Perbandingan per platform</h2><p class="ket">Jumlah komentar tiap platform tidak sama, baca dengan hati-hati.</p></div></div>
+   <div id="listPlatform"></div>
+  </div>
+ </section>
+
+ <section class="card kartu-grafik" style="margin-bottom:14px">
+  <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg></span><div><h2>Kata pendorong sentimen</h2><p class="ket">Kata kamus yang paling sering memicu sentimen. Kata yang dibalik negasi ditulis "tidak ...". Isi latar chip menunjukkan porsi relatif, angka kecil jumlah kemunculan.</p></div></div>
+  <div class="g-kata">
+   <div class="panel-kata pos"><h3 class="sub-h"><span class="tanda">+</span>Positif</h3><div class="chipset" id="kataPos"></div></div>
+   <div class="panel-kata neg"><h3 class="sub-h"><span class="tanda">−</span>Negatif</h3><div class="chipset" id="kataNeg"></div></div>
+  </div>
+ </section>
+
+ <section class="card kartu-grafik" style="margin-bottom:14px">
+  <div class="kepala-kartu"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><div><h2>Narasi hasil analisis</h2><p class="ket">Dibuat otomatis dari data yang sedang tampil. Isinya berubah mengikuti pilihan brand.</p></div></div>
+  <ul class="ringkas" id="ringkasan"></ul>
+  <div class="kepala-kartu" style="margin-top:20px"><span class="ikon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2>Narasi per periode</h2><p class="ket">Jejak perubahan sentimen dari waktu ke waktu. Panah menunjukkan perubahan NSS dari periode sebelumnya.</p></div></div>
+  <div class="baris-alat"><label class="fld" style="color:var(--ink2)">Periode narasi<select id="periodeNarasi"><option value="auto" selected>Otomatis</option><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option><option value="tahun">Tahunan</option></select></label></div>
+  <div id="narasi"></div>
+ </section>
+
+ <details class="card cara" style="margin-bottom:14px">
+  <summary>Cara kerja analisis sentimen (untuk presentasi)</summary>
+  <ol>
+   <li>Komentar diubah ke huruf kecil, tanda baca dibuang, lalu dipecah per kata. "worth it" disatukan menjadi satu kata.</li>
+   <li>Tiap kata dicek di kamus: kata positif +1, kata negatif −1 (kamus dan slang bisa ditambah di bagian KAMUS pada kode).</li>
+   <li>Kata negasi (tidak, gak, nggak, ga, bukan, belum, jangan, kurang) membalik nilai kata sentimen di 1 sampai 2 kata sesudahnya.</li>
+   <li>Skor dijumlahkan: skor &gt; 0 positif, skor &lt; 0 negatif, skor = 0 netral (tidak ada kata kamus, atau positif dan negatif seimbang).</li>
+   <li>Net sentiment score = (positif − negatif) ÷ total × 100, rentang −100 sampai +100.</li>
+   <li>Pembersihan otomatis: duplikat, komentar tanpa huruf, dan komentar berisi tautan (spam) dibuang. Nomor telepon dan email disamarkan. Semua jumlahnya dicatat di bagian Catatan data.</li>
+  </ol>
+ </details>
+
+ <section class="card" style="margin-bottom:14px">
+  <h2>Uji kalimat</h2>
+  <p class="ket" id="infoKamus"></p>
+  <input type="text" id="ujiInput" placeholder="Contoh: gak enak banget / tidak mahal / worth it" aria-label="Kalimat uji" style="width:100%">
+  <div class="baris-alat" id="contohUji" style="margin-top:8px"></div>
+  <div class="uji-hasil" id="ujiHasil">Ketik kalimat untuk melihat hasil sentimen dan kata yang terdeteksi.</div>
+ </section>
+
+ <section class="card" style="margin-bottom:14px">
+  <h2>Uji ketepatan sentimen</h2>
+  <p class="ket">Ambil komentar acak dari brand terpilih, beri label sendiri (idealnya dua anggota sepakat), lalu bandingkan dengan label mesin. Akurasi = label sama ÷ jumlah komentar. Di bawah 70%: tambah slang ke kamus, lalu uji lagi.</p>
+  <div class="baris-alat">
+   <label class="fld" style="color:var(--ink2)">Jumlah komentar<select id="nUji"><option>30</option><option>50</option><option>100</option></select></label>
+   <button class="tombol" id="btnAcak" type="button">Ambil komentar acak</button>
+   <strong id="hasilAkurasi"></strong>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Komentar</th><th>Label mesin</th><th>Label manusia</th></tr></thead><tbody id="tbUji"></tbody></table></div>
+  <div id="kataSalah" style="margin-top:12px"></div>
+ </section>
+
+ <section class="card" style="margin-bottom:14px">
+  <h2>Catatan data</h2>
+  <p class="ket" id="infoSumber"></p>
+  <div class="scroll tabel-kecil"><table><thead><tr><th>File</th><th>Brand</th><th>Data</th><th>Dimuat</th><th>Duplikat dibuang</th><th>Spam tautan</th><th>Tanpa huruf</th><th>Tidak valid</th><th>Disamarkan</th></tr></thead><tbody id="tbCatatan"></tbody></table></div>
+ </section>
+
+ <section class="card">
+  <h2>Tabel komentar</h2>
+  <div class="baris-alat">
+   <input type="search" id="cari" placeholder="Cari kata di komentar..." aria-label="Cari komentar">
+   <select id="filterSent" aria-label="Filter sentimen"><option value="">Semua sentimen</option><option value="positif">Positif</option><option value="netral">Netral</option><option value="negatif">Negatif</option></select>
+   <span id="infoTabel" class="ket" style="margin:0"></span>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Komentar</th><th>Brand</th><th>Tanggal</th><th>Platform</th><th>Likes</th><th>Sentimen</th><th>Video</th></tr></thead><tbody id="tbKomentar"></tbody></table></div>
+ </section>
+</main>
+
+<footer class="wrap">
+ Kelompok: Muhammad Bainal Ikhwan (Photomatics), Fransisco (Haus), Wafii Fitzarthur Athadzar (Mixue), Natalia Thabelita (KFC). Logo Photomatics, Haus, Mixue, dan KFC adalah milik masing-masing pemilik merek dan dipakai hanya untuk keperluan akademik. Metode: analisis sentimen berbasis kamus kata dengan penanganan negasi.
+</footer>
+
+<script>
+// ===== 1. KONFIGURASI: ubah di sini bila perlu =====
+const BRANDS = [
+  {nama:'Photomatics', analis:'Muhammad Bainal Ikhwan', nim:'211241049', warna:'#1B3BE5', logo:'img/photomatics.png', alias:['photomatic']},
+  {nama:'Haus',        analis:'Fransisco',              nim:'211241050', warna:'#9B2FB0', logo:'img/haus.jpg'},
+  {nama:'Mixue',       analis:'Wafii Fitzarthur Athadzar',       nim:'211241052', warna:'#E4202C', logo:'img/mixue.jpg'},
+  {nama:'KFC',         analis:'Natalia Thabelita',      nim:'211241188', warna:'#1F1F1F', logo:'img/kfc.jpg'}
+];
+const DATA_DUMMY = true;   // ganti ke false setelah data.csv berisi data asli
+const DATA_INFO = {        // isi untuk laporan: dari mana data diambil dan kapan
+  sumber:'(isi: platform dan alat scraping, mis. YouTube via Apify)',
+  tanggalAmbil:'(isi: tanggal pengambilan data)'
+};
+const WARNA = {positif:'#1F9D6B', netral:'#8A96A8', negatif:'#D64560'};
+const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+// ===== 2. KAMUS SENTIMEN: tambah kata baru di dalam tanda kutip =====
+const POS = new Set(("enak lezat mantap mantul bagus keren suka puas rekomen recommended rekomendasi murah terjangkau worthit ramah cepat bersih nyaman segar manis gurih juara top istimewa memuaskan sukses favorit senang bahagia love best good nice mewah lengkap hangat renyah juicy crispy empuk wangi rapi jernih tajam praktis gampang mudah cocok terbaik sempurna kenyang nagih ketagihan seru lucu cantik estetik aesthetic kece oke makasih thanks sigap responsif nikmat adem fresh premium hemat profesional kinclong jos gokil cakep worth").split(" "));
+const NEG = new Set(("zonk jelek buruk mengecewakan kecewa mahal lama lambat lemot kotor jorok basi hambar asin pahit amis alot keras gosong mentah bau bohong penipu tipu parah payah ribet antri antre kosong rusak error eror buram blur gagal nyesel menyesal sampah ampas rugi kapok males malas judes jutek cuek lelet sempit berisik murahan overpriced menyebalkan sebel kesal kesel bete sedih mencret keracunan diare telat terlambat salah lecek pelit sepi kemahalan").split(" "));
+const NEGASI = new Set("tidak tak gak ga nggak ngga enggak bukan belum jangan kurang".split(" "));
+const NAMA_BRAND = new Set(['haus','kfc','mixue','photomatics','photomatic']);   // nama brand tidak dihitung sebagai kata terbanyak
+const STOP = new Set("yang dan di ke dari ini itu yg aja banget sih deh nya untuk dengan saya aku kok ya nih dong juga ada atau jadi sama udah sudah lagi bisa buat mau kalo kalau karena tapi tp bgt lah kan pun tuh mah kita kami dia mereka kamu anda sangat sekali lebih semua pada dalam akan oleh hanya".split(" "));
+
+// Aturan: skor = jumlah kata positif (+1) dan negatif (-1).
+// Negasi (tidak, gak, nggak, dst.) membalik kata sentimen di 1-2 kata sesudahnya.
+// Skor > 0 positif, skor < 0 negatif, skor = 0 netral (tidak ada kata kamus, atau seimbang).
+function adaNegasi(tok, i){
+  for(let k=1; k<=2; k++){
+    const w = tok[i-k];
+    if(!w) return false;
+    if(NEGASI.has(w)) return true;
+    if(POS.has(w) || NEG.has(w)) return false; // berhenti bila ketemu kata sentimen lain
+  }
+  return false;
+}
+function pecahKata(teks){
+  return teks.toLowerCase().replace(/worth[\s-]?it/g,'worthit').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+}
+function analisis(teks){
+  const tok = pecahKata(teks); let skor = 0; const kata = [];
+  tok.forEach((w,i)=>{
+    let arah = POS.has(w) ? 1 : (NEG.has(w) ? -1 : 0);
+    if(!arah) return;
+    const neg = adaNegasi(tok,i);
+    if(neg) arah = -arah;
+    skor += arah;
+    kata.push({k:(neg?'tidak ':'')+(w==='worthit'?'worth it':w), arah});
+  });
+  return {skor, label: skor>0?'positif':(skor<0?'negatif':'netral'), kata, tok};
+}
+// ===== (akhir bagian kamus) =====
+
+// ===== 3. STATE & FUNGSI BANTU =====
+let semua = [];            // seluruh komentar yang sudah dianalisis
+let pilihan = 'Semua';     // brand terpilih
+const statusDummy = {};     // status tiap brand: true = data dummy, false = data asli
+const grafik = {};
+let riwayat = [];          // catatan pembersihan tiap file yang dimuat
+let tambahan = [];         // kata kamus yang ditambahkan lewat uji ketepatan
+const matiAnimasi = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const $ = id => document.getElementById(id);
+const pct = (a,n) => n ? (a/n*100) : 0;
+const f1 = x => x.toFixed(1);
+
+function hitung(rows){
+  const h = {n:rows.length, pos:0, neu:0, neg:0};
+  rows.forEach(r=>{ if(r.sent==='positif')h.pos++; else if(r.sent==='negatif')h.neg++; else h.neu++; });
+  h.nss = h.n ? (h.pos-h.neg)/h.n*100 : 0;
+  return h;
+}
+function dataTerpilih(){ return semua.filter(r => pilihan==='Semua' || r.brand===pilihan); }
+function kelompok(rows, fn){ const o={}; rows.forEach(r=>{ const k=fn(r); (o[k]=o[k]||[]).push(r); }); return o; }
+function buat(tag, teks, cls){ const e=document.createElement(tag); if(teks!==undefined) e.textContent=teks; if(cls) e.className=cls; return e; }
+function tampilPesan(teks, jenis){
+  const p=$('pesan'); p.textContent=teks; p.className='banner '+jenis; p.hidden=false;
+  clearTimeout(tampilPesan.t); if(jenis==='ok') tampilPesan.t=setTimeout(()=>{ p.hidden=true; },12000);   // pesan sukses hilang sendiri
+}
+function bulanLabel(k){ const [y,m]=k.split('-'); return NAMA_BULAN[+m-1]+' '+y; }
+function parseTanggal(v){
+  v = String(v||'').trim(); let m;
+  if((m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  if((m=v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/))) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return null;
+}
+function awalMinggu(iso){
+  const [y,m,d]=iso.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1,d));
+  dt.setUTCDate(dt.getUTCDate()-((dt.getUTCDay()+6)%7)); return dt.toISOString().slice(0,10);
+}
+function kataPendorong(rows, arah, n){
+  const c={}; rows.forEach(r=>r.kata.forEach(k=>{ if(k.arah===arah) c[k.k]=(c[k.k]||0)+1; }));
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>'"'+e[0]+'"');
+}
+function contoh(rows, sent){
+  const c = rows.filter(r=>r.sent===sent).sort((a,b)=>b.likes-a.likes)[0];
+  return c ? '"'+c.teks+'" ('+c.brand+', '+c.likes+' likes)' : null;
+}
+
+// ===== 4. MEMUAT DATA CSV =====
+// Nama kolom dari Apify/Sheets sering berbeda. Semua nama di bawah disamakan ke nama baku.
+const ALIAS = {
+  brand:['brand','merek'], tanggal:['tanggal','date','waktu','time','createtime','publishedat'],
+  platform:['platform','sumber'], teks:['teks','comment','comments','komentar','text','isikomentar','commenttext'],
+  likes:['likes','like','jumlahlike','diggcount','likecount'], url_video:['urlvideo','url','videourl','weburl','link','tautan']
+};
+function namaKolom(h){
+  const k = h.replace(/^\uFEFF/,'').toLowerCase().replace(/[\s_\-]/g,'');
+  for(const c in ALIAS) if(ALIAS[c].includes(k)) return c;
+  return h.trim().toLowerCase();
+}
+let tertunda = null;   // file tanpa kolom brand yang menunggu pilihan brand
+// Menyamarkan nomor telepon dan email agar data pribadi tidak tampil
+function samarkan(t){
+  return t.replace(/(\+?62|0)[\s-]?8\d[\d\s-]{7,11}\d/g,'[no. disamarkan]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'[email disamarkan]');
+}
+function perbaruiStatus(){   // banner data dummy: sebut brand mana yang masih dummy
+  const dm=BRANDS.filter(b=>statusDummy[b.nama]).map(b=>b.nama), asli=BRANDS.filter(b=>statusDummy[b.nama]===false).map(b=>b.nama);
+  const bn=$('bannerDummy'); bn.hidden=!dm.length;
+  bn.textContent='Data dummy: '+dm.join(', ')+' masih memakai data contoh (bukan data penelitian).'+(asli.length?' Data asli: '+asli.join(', ')+'.':' Unggah CSV hasil scraping untuk menggantinya.');
+}
+// Memuat baris CSV. Hanya brand yang ada di file yang diganti, brand lain tidak disentuh.
+function muatBaris(baris, sumber, dummy, opsi){
+  opsi = opsi || {};
+  const hasil=[], lihat=new Set(), cat={}; let tidakValid=0;
+  const hc=b=>cat[b]||(cat[b]={dimuat:0, duplikat:0, spam:0, tanpaHuruf:0, tidakValid:0, disamarkan:0});
+  baris.forEach(b=>{
+    const brand = opsi.brandTetap || (BRANDS.find(x=>x.nama.toLowerCase()===String(b.brand||'').trim().toLowerCase())||{}).nama;
+    const tgl = parseTanggal(b.tanggal); let teks = String(b.teks||'').trim();
+    if(!brand || !tgl || !teks){ tidakValid++; if(brand) hc(brand).tidakValid++; return; }
+    const c = hc(brand);
+    if(!/\p{L}/u.test(teks)){ c.tanpaHuruf++; return; }            // hanya emoji atau angka
+    if(/https?:\/\/|www\./i.test(teks)){ c.spam++; return; }          // berisi tautan dianggap spam
+    const aman = samarkan(teks); if(aman!==teks){ c.disamarkan++; teks=aman; }
+    const kunci = brand+'|'+tgl+'|'+teks+'|'+String(b.url_video||'').trim();
+    if(lihat.has(kunci)){ c.duplikat++; return; }                    // duplikat persis dibuang
+    lihat.add(kunci); c.dimuat++;
+    const a = analisis(teks);
+    hasil.push({brand, tgl, platform:String(b.platform||'-').trim(), teks, likes:parseInt(b.likes,10)||0, url:String(b.url_video||'').trim(), sent:a.label, skor:a.skor, kata:a.kata, tok:a.tok});
+  });
+  if(!hasil.length){
+    tampilPesan('File tidak berisi baris yang valid. Pastikan ada kolom tanggal dan teks (atau comment). Nama kolom lain yang dikenali: platform, likes, url_video (atau "url video"), brand.','err');
+    return false;
+  }
+  const brandFile = [...new Set(hasil.map(r=>r.brand))];
+  semua = semua.filter(r=>!brandFile.includes(r.brand)).concat(hasil);   // ganti hanya brand di file ini
+  brandFile.forEach(b=>{ statusDummy[b]=dummy; });
+  riwayat = riwayat.filter(r=>!brandFile.includes(r.brand)).concat(brandFile.map(b=>Object.assign({sumber, brand:b, dummy}, cat[b])));
+  pilihan = brandFile.length===1 ? brandFile[0] : 'Semua';             // otomatis pindah ke brand yang diunggah
+  $('pilihBrand').value = pilihan; sampelUji = []; $('cari').value=''; $('filterSent').value='';
+  perbaruiStatus();
+  const jml=k=>Object.values(cat).reduce((s,c)=>s+c[k],0);
+  const kosong = BRANDS.filter(b=>!semua.some(r=>r.brand===b.nama)).map(b=>b.nama);
+  const tg = semua.map(r=>r.tgl).sort(), span = (Date.parse(tg[tg.length-1])-Date.parse(tg[0]))/864e5;
+  $('pilihRentang').value = span<=45 ? 'hari' : (span<=200 ? 'minggu' : 'bulan');
+  tampilPesan('Sumber data: '+sumber+'. '+hasil.length.toLocaleString('id-ID')+' komentar dimuat untuk '+brandFile.join(', ')
+    +'. Dibuang: '+jml('duplikat')+' duplikat, '+jml('spam')+' spam tautan, '+jml('tanpaHuruf')+' tanpa huruf, '+tidakValid+' baris tidak valid.'
+    +(jml('disamarkan')?' '+jml('disamarkan')+' komentar memuat nomor/email yang disamarkan.':'')
+    +(kosong.length?' Belum ada data: '+kosong.join(', ')+'.':''),'ok');
+  render(); renderUji(); return true;
+}
+function bacaCsv(sumber, dummy, download){
+  Papa.parse(sumber, {
+    download, header:true, skipEmptyLines:true,
+    transformHeader: namaKolom,
+    complete: r => {
+      const nama = download ? 'data.csv' : sumber.name;
+      let opsi = {};
+      if(!(r.meta.fields||[]).includes('brand')){   // file satu brand tanpa kolom brand
+        const tebak = BRANDS.find(b=>[b.nama.toLowerCase()].concat(b.alias||[]).some(k=>nama.toLowerCase().includes(k)));
+        const bt = tebak ? tebak.nama : null;
+        if(!bt){ tertunda={baris:r.data, sumber:nama}; $('brandFile').value = pilihan!=='Semua' ? pilihan : BRANDS[0].nama; $('pilihFile').hidden=false; tampilPesan('File "'+nama+'" tidak punya kolom brand dan nama filenya tidak menyebut brand. Pilih brand untuk file ini di bawah, lalu klik Terapkan.','err'); return; }
+        opsi = {brandTetap:bt};
+      }
+      $('pilihFile').hidden = true;
+      const ok = muatBaris(r.data, nama, dummy, opsi);
+      const peka = (r.meta.fields||[]).filter(f=>/user|nama|name|akun|account|profile|foto|avatar|author|uniqueid/i.test(f));
+      if(ok && peka.length) tampilPesan($('pesan').textContent+' Peringatan privasi: kolom '+peka.join(', ')+' tidak dipakai. Hapus kolom identitas dari file sebelum diunggah ke GitHub (UU PDP No. 27/2022).','err');
+    },
+    error: () => gagalMuat()
+  });
+}
+function gagalMuat(){
+  tampilPesan('data.csv tidak bisa dimuat otomatis (jika dibuka langsung dari file, gunakan Live Server). Klik tombol "Unggah CSV" untuk memilih file data secara manual.','err');
+  render();
+}
+
+// ===== 5. RENDER =====
+function terapkanTema(){
+  const b=BRANDS.find(x=>x.nama===pilihan), lg=$('heroLogo'), bd=$('temaBadge');
+  const tema = b ? b.nama.toLowerCase() : 'semua';
+  if(document.documentElement.dataset.tema!==tema){
+    const pertama = !document.documentElement.dataset.tema;
+    document.documentElement.dataset.tema = tema;
+    if(!matiAnimasi){
+      document.body.classList.remove('anim'); void document.body.offsetWidth; document.body.classList.add('anim');
+      if(!pertama){ const t=$('tirai'); t.className=''; $('tiraiLogo').src=b?b.logo:'img/logo-suarabrand.svg'; void t.offsetWidth; t.className='t-'+tema; }   // tirai transisi berisi logo brand
+      gantiFx(tema);
+    }
+  }
+  lg.hidden = bd.hidden = !b;
+  if(b){ lg.src=b.logo; lg.alt='Logo '+b.nama; bd.textContent=b.nama+' · analis: '+b.analis; }
+}
+function render(){
+  terapkanTema();
+  const d = dataTerpilih();
+  const ks=$('kosongInfo'); ks.hidden = d.length>0;
+  if(!d.length) ks.textContent='Belum ada data untuk '+(pilihan==='Semua'?'semua brand':pilihan)+'. Klik "Unggah CSV" lalu pilih file brand ini (nama file sebaiknya memuat nama brand).';
+  renderBrand(); renderKpi(d); renderDonat(d); renderBar(); renderTren(d); renderKata(d); renderPlatform(d); renderPendorong(d); renderNarasi(d); renderCatatan(); renderTabel(d);
+}
+function renderBrand(){
+  const box=$('kartuBrand'); box.replaceChildren();
+  const hs={}; BRANDS.forEach(b=>{ hs[b.nama]=hitung(semua.filter(r=>r.brand===b.nama)); });
+  const urut=BRANDS.filter(b=>hs[b.nama].n>0).sort((x,y)=>hs[y.nama].nss-hs[x.nama].nss).map(b=>b.nama);
+  BRANDS.forEach(b=>{
+    const h = hs[b.nama];
+    const k = buat('button',undefined,'card kb'+(pilihan===b.nama?' aktif':'')); k.type='button'; k.style.setProperty('--bc',b.warna); k.setAttribute('aria-pressed',String(pilihan===b.nama));
+    const lg=buat('img',undefined,'logo-brand'); lg.src=b.logo; lg.alt='Logo '+b.nama; lg.onerror=()=>lg.remove();
+    const bar=buat('div',undefined,'mini'); bar.title=f1(pct(h.pos,h.n))+'% positif, '+f1(pct(h.neu,h.n))+'% netral, '+f1(pct(h.neg,h.n))+'% negatif';
+    [['pos',h.pos],['net',h.neu],['neg',h.neg]].forEach(([c,v])=>{ const s=buat('span',undefined,c); s.style.width=pct(v,h.n)+'%'; bar.append(s); });
+    const nss=buat('span','NSS '+f1(h.nss),'nss '+(h.nss>=20?'p':(h.nss<=-20?'n':'z')));
+    const baris=buat('div',undefined,'ang'); baris.append(buat('span',h.n.toLocaleString('id-ID')+' komentar'), nss);
+    const info=buat('div',undefined,'info'); const nm=buat('div',b.nama,'nm'); if(urut.includes(b.nama)) nm.append(buat('span','#'+(urut.indexOf(b.nama)+1),'rank'));
+    info.append(nm, buat('div',b.analis+' ('+b.nim+')','an'), bar, baris);
+    k.append(lg,info);
+    k.addEventListener('click',()=>gantiBrand(pilihan===b.nama?'Semua':b.nama));
+    box.append(k);
+  });
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('aktif',c.dataset.brand===pilihan));
+}
+// Angka naik pelan dari nilai sebelumnya ke nilai baru
+const fmtAngka=(v,d)=>d?v.toFixed(d):Math.round(v).toLocaleString('id-ID');   // ribuan dipisah titik
+function setAngka(id, nilai, desimal, akhiran){
+  const el=$(id), awal=el._v||0, t0=performance.now(), dur=matiAnimasi?0:700;
+  el._v=nilai; cancelAnimationFrame(el._r);
+  if(!dur){ el.textContent=fmtAngka(nilai,desimal)+akhiran; return; }
+  const langkah=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);
+    el.textContent=fmtAngka(awal+(nilai-awal)*e,desimal)+akhiran; if(k<1) el._r=requestAnimationFrame(langkah); };
+  el._r=requestAnimationFrame(langkah);
+}
+function renderKpi(d){
+  const h=hitung(d);
+  setAngka('kTotal',h.n,0,''); if(!matiAnimasi) ['kTotal','kPos','kNet','kNeg','kNss'].forEach(id=>{ const e=$(id); e.classList.remove('kedip'); void e.offsetWidth; e.classList.add('kedip'); });
+  $('kBrandAktif').textContent = pilihan==='Semua' ? 'Semua Brand' : pilihan;
+  setAngka('kPos',pct(h.pos,h.n),1,'%'); setAngka('kNet',pct(h.neu,h.n),1,'%'); setAngka('kNeg',pct(h.neg,h.n),1,'%'); setAngka('kNss',h.nss,1,'');
+  $('pPos').textContent=h.pos+' komentar'; $('pNet').textContent=h.neu+' komentar'; $('pNeg').textContent=h.neg+' komentar';
+  const tg=d.map(r=>r.tgl).sort();
+  $('periode').textContent = tg.length ? 'Periode data: '+tg[0]+' sampai '+tg[tg.length-1]+'.' : '';
+}
+function buatGrafik(id, cfg){
+  if(typeof Chart==='undefined'){ tampilPesan('Chart.js gagal dimuat dari CDN. Periksa koneksi internet.','err'); return; }
+  if(grafik[id]) grafik[id].destroy();
+  // Gaya gerak grafik berbeda tiap brand (grafik garis tetap halus)
+  const ez = {photomatics:'easeOutBack', haus:'easeOutElastic', mixue:'easeOutBounce', kfc:'easeInOutCubic'}[document.documentElement.dataset.tema] || 'easeOutQuart';
+  cfg.options = Object.assign({responsive:true, maintainAspectRatio:false, animation:{duration:matiAnimasi?0:(cfg.type==='line'?900:1100), easing:cfg.type==='line'?'easeOutQuart':ez}}, cfg.options||{});
+  grafik[id] = new Chart($(id), cfg);
+}
+// Plugin kecil: menulis nilai di ujung batang
+const pluginNilai = {id:'nilai', afterDatasetsDraw(chart,_a,opt){
+  if(!opt || !opt.fmt) return;
+  const c=chart.ctx, horiz=chart.options.indexAxis==='y';
+  if(!horiz && chart.width<520) return;   // di layar sempit label disembunyikan agar tidak bertumpuk
+  c.save(); c.font='600 11px '+Chart.defaults.font.family; c.fillStyle='#5A6785'; c.textBaseline='middle'; c.textAlign=horiz?'left':'center';
+  chart.data.datasets.forEach((ds,i)=>chart.getDatasetMeta(i).data.forEach((el,j)=>{
+    const v=ds.data[j]; if(v==null || (!horiz && v<6)) return;
+    c.fillText(opt.fmt(v), horiz?el.x+6:el.x, horiz?el.y:el.y-8);
+  }));
+  c.restore();
+}};
+function renderDonat(d){
+  const h=hitung(d); setAngka('dtTotal',h.n,0,'');
+  const leg=$('legDonat'); leg.replaceChildren();
+  [['Positif',h.pos,WARNA.positif],['Netral',h.neu,WARNA.netral],['Negatif',h.neg,WARNA.negatif]].forEach(([nm,v,col],i)=>{
+    const r=buat('div',undefined,'leg'), dot=buat('i'), gr=buat('div',undefined,'garis'), sp=buat('span');
+    r.style.setProperty('--i',i); dot.style.background=col; sp.style.width=pct(v,h.n)+'%'; sp.style.background=col; gr.append(sp);
+    r.append(dot, buat('span',nm+' ('+v.toLocaleString('id-ID')+')'), buat('b',f1(pct(v,h.n))+'%'), gr); leg.append(r);
+  });
+  buatGrafik('cDonat',{type:'doughnut',data:{labels:['Positif','Netral','Negatif'],datasets:[{data:[h.pos,h.neu,h.neg],backgroundColor:[WARNA.positif,WARNA.netral,WARNA.negatif],borderWidth:0,borderRadius:8,spacing:3,hoverOffset:6}]},
+    options:{cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.raw.toLocaleString('id-ID')+' ('+f1(pct(c.raw,h.n))+'%)'}}}}});
+}
+function renderBar(){
+  const hs = BRANDS.map(b=>hitung(semua.filter(r=>r.brand===b.nama)));
+  const warna = c => BRANDS.map(b => (pilihan==='Semua'||pilihan===b.nama) ? c : c+'55');
+  const ds = (lb,k,c) => ({label:lb, data:hs.map(h=>pct(h[k],h.n)), backgroundColor:warna(c), borderRadius:8, borderSkipped:false, barPercentage:.85, categoryPercentage:.75});
+  buatGrafik('cBar',{type:'bar',data:{labels:BRANDS.map(b=>b.nama),datasets:[ds('Positif','pos',WARNA.positif),ds('Netral','neu',WARNA.netral),ds('Negatif','neg',WARNA.negatif)]},plugins:[pluginNilai],
+    options:{animation:{duration:900,easing:'easeOutBack',delay:c=>c.type==='data'&&c.mode==='default'?c.dataIndex*120+c.datasetIndex*80:0},
+      scales:{y:{beginAtZero:true,max:100,title:{display:true,text:'% komentar'},grid:{color:'#EDF0F6'}},x:{grid:{display:false}}},
+      plugins:{legend:{position:'bottom'},nilai:{fmt:v=>Math.round(v)+'%'}}}});
+}
+function renderTren(d){
+  const mode=$('pilihRentang').value;
+  const kunci = r => mode==='hari' ? r.tgl : (mode==='bulan' ? r.tgl.slice(0,7) : awalMinggu(r.tgl));
+  const g = kelompok(d,kunci), ks = Object.keys(g).sort();
+  const jeda = Math.max(6, 1300/Math.max(1,ks.length));   // garis tergambar dari kiri ke kanan
+  const awalY = c => c.index===0 ? c.chart.scales.y.getPixelForValue(0) : c.chart.getDatasetMeta(c.datasetIndex).data[c.index-1].getProps(['y'],true).y;
+  const seri = (s,l) => ({label:l, data:ks.map(k=>g[k].filter(r=>r.sent===s).length), borderColor:WARNA[s], tension:.35, fill:true, pointRadius:0, pointHoverRadius:5,
+    backgroundColor:c=>{ const a=c.chart.chartArea; if(!a) return WARNA[s]+'22'; const gr=c.chart.ctx.createLinearGradient(0,a.top,0,a.bottom); gr.addColorStop(0,WARNA[s]+'55'); gr.addColorStop(1,WARNA[s]+'00'); return gr; }});
+  buatGrafik('cTren',{type:'line',data:{labels:ks,datasets:[seri('positif','Positif'),seri('netral','Netral'),seri('negatif','Negatif')]},
+    options:{animations:{colors:false},interaction:{mode:'index',intersect:false},
+      animation:{x:{type:'number',easing:'linear',duration:jeda,from:NaN,delay(c){ if(c.type!=='data'||c.xStarted) return 0; c.xStarted=true; return c.index*jeda; }},
+                 y:{type:'number',easing:'linear',duration:jeda,from:awalY,delay(c){ if(c.type!=='data'||c.yStarted) return 0; c.yStarted=true; return c.index*jeda; }}},
+      scales:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#EDF0F6'},title:{display:true,text:'jumlah komentar'}},x:{grid:{display:false},ticks:{maxTicksLimit:10},title:{display:true,text:mode==='hari'?'tanggal':(mode==='bulan'?'bulan':'awal minggu (Senin)')}}},
+      plugins:{legend:{position:'bottom',labels:{generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>Object.assign(l,{fillStyle:l.strokeStyle}))}}}}});
+}
+function renderKata(d){
+  const c={};
+  d.forEach(r=>(r.tok||pecahKata(r.teks)).forEach(w=>{ if(w.length>2 && !STOP.has(w) && !NAMA_BRAND.has(w) && !NEGASI.has(w) && !/^\d+$/.test(w)) c[w]=(c[w]||0)+1; }));
+  const top = Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const col = getComputedStyle(document.documentElement).getPropertyValue('--aksen').trim() || '#2563EB';
+  buatGrafik('cKata',{type:'bar',data:{labels:top.map((e,i)=>(i+1)+'. '+(e[0]==='worthit'?'worth it':e[0])),datasets:[{label:'Jumlah kemunculan',data:top.map(e=>e[1]),borderRadius:8,borderSkipped:false,barPercentage:.7,
+    backgroundColor:cx=>{ const a=cx.chart.chartArea; if(!a) return col; const g=cx.chart.ctx.createLinearGradient(a.left,0,a.right,0); g.addColorStop(0,col+'88'); g.addColorStop(1,col); return g; }}]},plugins:[pluginNilai],
+    options:{indexAxis:'y',animations:{colors:false},animation:{duration:900,easing:'easeOutCubic',delay:cx=>cx.type==='data'&&cx.mode==='default'?cx.dataIndex*90:0},layout:{padding:{right:40}},
+      plugins:{legend:{display:false},nilai:{fmt:v=>v.toLocaleString('id-ID')}},
+      scales:{x:{ticks:{precision:0},grid:{color:'#EDF0F6'},title:{display:true,text:'jumlah kemunculan'}},y:{grid:{display:false}}}}});
+}
+function renderPlatform(d){   // daftar platform: volume relatif, komposisi sentimen, NSS
+  const box=$('listPlatform'); box.replaceChildren();
+  const g=kelompok(d,r=>r.platform), ps=Object.keys(g).map(p=>({p,h:hitung(g[p])})).sort((a,b)=>b.h.n-a.h.n), maks=ps.length?ps[0].h.n:1;
+  if(!ps.length){ box.append(buat('p','Belum ada data.','ket')); return; }
+  ps.forEach(({p,h},i)=>{
+    const row=buat('div',undefined,'plat-row'), atas=buat('div',undefined,'plat-atas'), vol=buat('div',undefined,'vol'), vi=buat('span'), bar=miniBar(h);
+    row.style.setProperty('--i',i); vi.style.width=pct(h.n,maks)+'%'; vol.append(vi); bar.classList.add('tebal');
+    atas.append(buat('strong',p), buat('span',h.n.toLocaleString('id-ID')+' komentar ('+f1(pct(h.n,d.length))+'%)'), buat('span','NSS '+f1(h.nss),'nss '+(h.nss>=20?'p':(h.nss<=-20?'n':'z'))));
+    row.append(atas, vol, bar, buat('div',f1(pct(h.pos,h.n))+'% positif · '+f1(pct(h.neu,h.n))+'% netral · '+f1(pct(h.neg,h.n))+'% negatif','plat-ket'));
+    box.append(row);
+  });
+}
+const IKON_BUTIR = {'Temuan:':'◎','Dugaan:':'?','Rekomendasi:':'✓','Keterbatasan:':'!','Antar platform:':'⇄'};
+function butir(label, teks){
+  const li=buat('li'), isi=buat('div');
+  isi.append(buat('strong',label.replace(':','')), buat('p',teks));
+  li.append(buat('span',IKON_BUTIR[label]||'•','bulat'), isi); return li;
+}
+function renderNarasi(d){
+  const rg=$('ringkasan'), nb=$('narasi'); rg.replaceChildren(); nb.replaceChildren();
+  const h=hitung(d), nama = pilihan==='Semua' ? 'keempat brand' : pilihan;
+  if(!h.n){ rg.append(buat('li','Belum ada data untuk dianalisis. Unggah file CSV.')); return; }
+  const simpul = h.nss>=20 ? 'cenderung positif' : (h.nss<=-20 ? 'cenderung negatif' : 'relatif seimbang');
+  const kp=kataPendorong(d,1,4), kn=kataPendorong(d,-1,4);
+  let temuan = 'Dari '+h.n+' komentar ('+nama+'): '+f1(pct(h.pos,h.n))+'% positif, '+f1(pct(h.neu,h.n))+'% netral, '+f1(pct(h.neg,h.n))+'% negatif. Net sentiment score '+f1(h.nss)+', sentimen '+simpul+'. ';
+  temuan += 'Kata pendorong positif: '+(kp.join(', ')||'tidak ada')+'. Kata pendorong negatif: '+(kn.join(', ')||'tidak ada')+'.';
+  if(pilihan==='Semua'){
+    const pb = BRANDS.map(b=>({b:b.nama,x:hitung(semua.filter(r=>r.brand===b.nama))})).filter(o=>o.x.n>0).sort((a,b)=>b.x.nss-a.x.nss);
+    if(pb.length>1) temuan += ' NSS tertinggi: '+pb[0].b+' ('+f1(pb[0].x.nss)+'), terendah: '+pb[pb.length-1].b+' ('+f1(pb[pb.length-1].x.nss)+').';
+  }
+  const cp=contoh(d,'positif'), cn2=contoh(d,'negatif');
+  if(cp) temuan += ' Contoh positif: '+cp+'.';
+  if(cn2) temuan += ' Contoh negatif: '+cn2+'.';
+  rg.append(butir('Temuan:',temuan));
+  rg.append(butir('Dugaan:', (kp.length && kn.length)
+    ? kp[0]+' tampaknya menjadi alasan orang menyukai '+nama+', sedangkan '+kn[0]+' tampaknya menggerus kesan. Dalam kerangka P12 (brand equity), ini menyangkut asosiasi dan penilaian merek. Ini dugaan yang perlu diuji, bukan vonis.'
+    : 'Kata pendorong dari kamus belum cukup untuk menyusun dugaan. Periksa komentar netral dan tambah kata ke kamus.'));
+  rg.append(butir('Rekomendasi:', (kn.length ? 'Pantau frekuensi kata '+kn[0]+' selama dua minggu sebagai indikator keberhasilan perbaikan. ' : '')+(kp.length ? 'Angkat '+kp[0]+' sebagai pesan konten. ' : '')+'Periksa akurasi dengan uji ketepatan di bawah sebelum angka dikutip di laporan, lalu tambah komentar dan platform agar kesimpulan lebih kuat.'));
+  const jml = BRANDS.map(b=>semua.filter(r=>r.brand===b.nama).length).filter(x=>x>0);
+  let batas = 'Kamus terbatas sehingga kata di luar kamus dianggap netral; sarkasme dan ironi tidak terdeteksi; pembeli yang diam tidak tercatat.';
+  if(pct(h.neu,h.n)>=40) batas += ' Porsi netral besar ('+f1(pct(h.neu,h.n))+'%), jadi sentimen sebenarnya bisa lebih beragam.';
+  if(pilihan==='Semua' && jml.length>1) batas += ' Jumlah komentar tiap brand berbeda ('+Math.min(...jml)+' sampai '+Math.max(...jml)+'), perbandingan antar brand perlu hati-hati.';
+  const dmTampil=(pilihan==='Semua'?BRANDS.map(b=>b.nama):[pilihan]).filter(n=>statusDummy[n]);
+  if(dmTampil.length) batas += ' Data yang tampil untuk '+dmTampil.join(', ')+' adalah data dummy.';
+  rg.append(butir('Keterbatasan:',batas));
+  const gp=kelompok(d,r=>r.platform), pls=Object.keys(gp);
+  if(pls.length>1){
+    const o=pls.map(p=>({p,x:hitung(gp[p])})).sort((a,b)=>b.x.nss-a.x.nss), t=o[0], r2=o[o.length-1];
+    rg.append(butir('Antar platform:','NSS tertinggi di '+t.p+' ('+f1(t.x.nss)+', '+t.x.n+' komentar), terendah di '+r2.p+' ('+f1(r2.x.nss)+', '+r2.x.n+' komentar). Perbedaan bisa berasal dari karakter pengguna tiap platform, dan jumlah komentar yang tidak sama membuat perbandingan ini hanya gambaran awal.'));
+  }
+
+  // Narasi per periode: per bulan, atau per tahun bila lebih dari 12 bulan. Isi dihitung dari data periode itu.
+  [...rg.children].forEach((li,i)=>li.style.setProperty('--i',i));
+  let mode=$('periodeNarasi').value; if(mode==='auto') mode = new Set(d.map(r=>r.tgl.slice(0,7))).size>12 ? 'tahun' : 'bulan';
+  const kunciP = r => mode==='minggu' ? awalMinggu(r.tgl) : (mode==='tahun' ? r.tgl.slice(0,4) : r.tgl.slice(0,7));
+  const labelP = k => mode==='minggu' ? 'Minggu mulai '+k : (mode==='tahun' ? 'Tahun '+k : bulanLabel(k));
+  const g=kelompok(d,kunciP); let prev=null;
+  const ks=Object.keys(g).sort(); ks.forEach((k,idx)=>{
+    const rows=g[k], x=hitung(rows), box=buat('div',undefined,'periode');
+    let t = x.n+' komentar: '+f1(pct(x.pos,x.n))+'% positif, '+f1(pct(x.neu,x.n))+'% netral, '+f1(pct(x.neg,x.n))+'% negatif (NSS '+f1(x.nss)+'). ';
+    if(prev!==null){ const s=x.nss-prev; t += Math.abs(s)<1 ? 'NSS hampir sama dengan periode sebelumnya. ' : 'NSS '+(s>0?'naik ':'turun ')+f1(Math.abs(s))+' poin dari periode sebelumnya. '; }
+    const p=kataPendorong(rows,1,2), n=kataPendorong(rows,-1,2);
+    if(p.length) t += 'Dorongan positif: '+p.join(', ')+'. ';
+    if(n.length) t += 'Dorongan negatif: '+n.join(', ')+'. ';
+    if(pilihan==='Semua'){
+      const per = BRANDS.map(b=>({b:b.nama,x:hitung(rows.filter(r=>r.brand===b.nama))})).filter(o=>o.x.n>=3).sort((a,b)=>b.x.nss-a.x.nss);
+      if(per.length>1) t += 'NSS tertinggi: '+per[0].b+' ('+f1(per[0].x.nss)+'), terendah: '+per[per.length-1].b+' ('+f1(per[per.length-1].x.nss)+'). ';
+    }
+    const ct = contoh(rows, x.pos>=x.neg ? 'positif' : 'negatif'); if(ct) t += 'Contoh: '+ct+'. ';
+    if(x.n<10) t += 'Jumlah komentar sedikit, jangan disimpulkan berlebihan.';
+    const kep=buat('div',undefined,'p-kep'), mb=miniBar(x);
+    kep.append(buat('strong',labelP(k)), buat('span','NSS '+f1(x.nss),'nss '+(x.nss>=20?'p':(x.nss<=-20?'n':'z'))));
+    if(prev!==null){ const dl=x.nss-prev; kep.append(buat('span',(dl>0.05?'▲ ':(dl<-0.05?'▼ ':'● '))+f1(Math.abs(dl)),'delta '+(dl>0.05?'naik':(dl<-0.05?'turun':'tetap')))); }
+    mb.classList.add('tebal'); box.style.setProperty('--i',idx%12); box.append(kep, mb, buat('p',t)); if(idx>=ks.length-24) nb.append(box); prev=x.nss;
+  });
+  if(ks.length>24) nb.prepend(buat('p','Menampilkan 24 periode terakhir dari '+ks.length+' periode.','ket'));
+}
+function renderTabel(d){
+  const q=$('cari').value.trim().toLowerCase(), s=$('filterSent').value;
+  const rows=d.filter(r=>(!s||r.sent===s)&&(!q||r.teks.toLowerCase().includes(q))).sort((a,b)=>b.tgl.localeCompare(a.tgl));
+  const tb=$('tbKomentar'); tb.replaceChildren();
+  rows.slice(0,300).forEach(r=>{
+    const tr=buat('tr'), vals=[r.teks,r.brand,r.tgl,r.platform,r.likes];
+    ['Komentar','Brand','Tanggal','Platform','Likes'].forEach((l,i)=>{
+      const td=buat('td',vals[i]); td.dataset.label=l;
+      if(i===1){ const bb=BRANDS.find(x=>x.nama===r.brand), im=buat('img',undefined,'logo-mini'); im.src=bb.logo; im.alt=''; im.onerror=()=>im.remove(); td.prepend(im); }
+      tr.append(td);
+    });
+    const ts=buat('td'); ts.dataset.label='Sentimen'; ts.append(buat('span',r.sent,'lencana '+r.sent)); tr.append(ts);
+    const tu=buat('td'); tu.dataset.label='Video';
+    if(/^https?:\/\//i.test(r.url)){ const a=buat('a','Buka'); a.href=r.url; a.target='_blank'; a.rel='noopener noreferrer'; tu.append(a); } else tu.textContent='-';
+    tr.append(tu); tb.append(tr);
+  });
+  $('infoTabel').textContent='Menampilkan '+Math.min(rows.length,300)+' dari '+rows.length+' komentar'+(rows.length>300?' (maksimal 300 baris)':'')+'. Total tanpa filter: '+d.length+' (sama dengan kotak angka dan donat).';
+}
+
+// ===== 6. UJI KALIMAT =====
+function ujiKalimat(){
+  const t=$('ujiInput').value.trim(), out=$('ujiHasil');
+  if(!t){ out.textContent='Ketik kalimat untuk melihat hasil sentimen dan kata yang terdeteksi.'; return; }
+  const a=analisis(t);
+  out.textContent='Hasil: '+a.label+' (skor '+a.skor+'). Kata terdeteksi: '+(a.kata.map(k=>k.k+(k.arah>0?' (+1)':' (-1)')).join(', ')||'tidak ada, jadi netral')+'.';
+}
+
+// ===== 6b. UJI KETEPATAN (label manusia vs label mesin) =====
+let sampelUji = [];
+function ambilSampel(){
+  const d = dataTerpilih().slice();
+  for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
+  sampelUji = d.slice(0,+$('nUji').value).map(r=>({r, manusia:''}));
+  renderUji();
+}
+function renderUji(){
+  const tb=$('tbUji'); tb.replaceChildren();
+  sampelUji.forEach(s=>{
+    const tr=buat('tr'), t1=buat('td',s.r.teks), t2=buat('td'), t3=buat('td');
+    t1.dataset.label='Komentar'; t2.dataset.label='Mesin'; t3.dataset.label='Manusia';
+    t2.append(buat('span',s.r.sent,'lencana '+s.r.sent));
+    const sel=buat('select'); ['','positif','netral','negatif'].forEach(v=>{ const o=buat('option',v||'pilih...'); o.value=v; sel.append(o); });
+    sel.value=s.manusia; sel.addEventListener('change',()=>{ s.manusia=sel.value; hitungAkurasi(); });
+    t3.append(sel); tr.append(t1,t2,t3); tb.append(tr);
+  });
+  hitungAkurasi();
+}
+function hitungAkurasi(){ renderKataSalah(); hitungAkurasi2(); }
+function hitungAkurasi2(){
+  const el=$('hasilAkurasi');
+  if(!sampelUji.length){ el.textContent=''; return; }
+  const isi=sampelUji.filter(s=>s.manusia), cocok=isi.filter(s=>s.manusia===s.r.sent).length;
+  if(!isi.length){ el.textContent='Terisi 0 dari '+sampelUji.length+'.'; return; }
+  const a=cocok/isi.length*100;
+  el.textContent='Terisi '+isi.length+' dari '+sampelUji.length+', cocok '+cocok+', akurasi '+f1(a)+'%'+(a>=70?' (lolos, minimal 70%)':' (di bawah 70%: tambah slang ke kamus, lalu uji ulang)');
+}
+function gantiBrand(n){ pilihan=n; $('pilihBrand').value=n; sampelUji=[]; $('cari').value=''; $('filterSent').value=''; render(); renderUji(); }
+
+// ===== 6c. FITUR TAMBAHAN =====
+function miniBar(h){   // batang komposisi positif/netral/negatif
+  const bar=buat('div',undefined,'mini');
+  [['pos',h.pos],['net',h.neu],['neg',h.neg]].forEach(([c,v])=>{ const s=buat('span',undefined,c); s.style.width=pct(v,h.n)+'%'; bar.append(s); });
+  return bar;
+}
+function renderPendorong(d){   // kata kamus yang paling sering memicu sentimen
+  [[1,'kataPos','p'],[-1,'kataNeg','n']].forEach(([arah,id,kls])=>{
+    const box=$(id); box.replaceChildren(); const c={};
+    d.forEach(r=>r.kata.forEach(k=>{ if(k.arah===arah) c[k.k]=(c[k.k]||0)+1; }));
+    const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,14), maks=top.length?top[0][1]:1;
+    if(!top.length) box.append(buat('span','Belum ada kata terdeteksi.','ket'));
+    top.forEach(([w,n],i)=>{
+      const s=buat('span',w,'kata '+kls); s.style.setProperty('--i',i); s.style.setProperty('--p',(n/maks*100).toFixed(0)+'%');
+      s.style.fontSize=(.8+.45*n/maks).toFixed(2)+'rem'; s.append(buat('b',n.toLocaleString('id-ID'))); box.append(s);
+    });
+  });
+}
+function renderCatatan(){   // bahan laporan: sumber, pembersihan, penyamaran (satu baris per brand)
+  $('infoSumber').textContent='Sumber: '+DATA_INFO.sumber+'. Tanggal pengambilan: '+DATA_INFO.tanggalAmbil+'. Isi keduanya di bagian KONFIGURASI pada kode.';
+  const tb=$('tbCatatan'); tb.replaceChildren();
+  const label=['File','Brand','Data','Dimuat','Duplikat','Spam tautan','Tanpa huruf','Tidak valid','Disamarkan'];
+  riwayat.slice().sort((a,b)=>BRANDS.findIndex(x=>x.nama===a.brand)-BRANDS.findIndex(x=>x.nama===b.brand)).forEach(r=>{
+    const tr=buat('tr');
+    [r.sumber,r.brand,r.dummy?'Dummy':'Asli',r.dimuat.toLocaleString('id-ID'),r.duplikat,r.spam,r.tanpaHuruf,r.tidakValid,r.disamarkan].forEach((v,i)=>{ const td=buat('td',String(v)); td.dataset.label=label[i]; tr.append(td); });
+    tb.append(tr);
+  });
+}
+function infoKamus(){
+  $('infoKamus').textContent='Kamus: '+POS.size+' kata positif dan '+NEG.size+' kata negatif. Negasi (tidak, gak, nggak, dst.) membalik arti kata sesudahnya.'
+    +(tambahan.length?' Kata tambahan sesi ini: '+tambahan.join(', ')+' (salin ke KAMUS di index.html agar permanen).':'');
+}
+function renderKataSalah(){   // kata di komentar yang salah dilabeli: usul tambah ke kamus
+  const box=$('kataSalah'); box.replaceChildren(); const c={};
+  sampelUji.filter(s=>s.manusia && s.manusia!==s.r.sent).forEach(s=>pecahKata(s.r.teks).forEach(w=>{
+    if(w.length>2 && !STOP.has(w) && !NEGASI.has(w) && !POS.has(w) && !NEG.has(w) && !/^\d+$/.test(w)) c[w]=(c[w]||0)+1; }));
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(!top.length) return;
+  box.append(buat('p','Kata pada komentar yang salah dilabeli mesin. Tambahkan ke kamus bila memang bermuatan sentimen, lalu uji lagi:','ket'));
+  top.forEach(([w,n])=>{
+    const s=buat('span',undefined,'tambah'); s.append(buat('b',w+' ('+n+')'));
+    [['positif','+ positif'],['negatif','+ negatif']].forEach(([arah,teks])=>{ const b=buat('button',teks,'tombol sekunder'); b.type='button'; b.addEventListener('click',()=>tambahKata(w,arah)); s.append(b); });
+    box.append(s);
+  });
+}
+function tambahKata(w, arah){   // tambah kata ke kamus lalu hitung ulang semua komentar
+  (arah==='positif' ? POS : NEG).add(w); tambahan.push((arah==='positif'?'+':'−')+w);
+  semua.forEach(r=>{ const a=analisis(r.teks); r.sent=a.label; r.skor=a.skor; r.kata=a.kata; });
+  infoKamus(); render(); renderUji();
+}
+function unduhHasil(){   // unduh komentar beserta label sentimen (untuk laporan dan pemeriksaan manual)
+  const d=dataTerpilih(); if(!d.length) return;
+  const csv=Papa.unparse(d.map(r=>({brand:r.brand,tanggal:r.tgl,platform:r.platform,teks:r.teks,likes:r.likes,url_video:r.url,sentimen:r.sent,skor:r.skor})),{escapeFormulae:true});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='hasil-sentimen-'+(pilihan==='Semua'?'semua-brand':pilihan.toLowerCase())+'.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+// ===== 6d. ANIMASI LATAR HEADER: satu adegan hidup untuk tiap brand (tanpa efek kursor) =====
+// Photomatics: polaroid berlapis, strip foto menggantung, kilat. Haus: ombak, gelembung, boba. Mixue: salju berlapis, bukit salju, bintang.
+// KFC: sinar berputar dan percikan api. Semua Brand: equalizer sentimen dan gelembung komentar.
+const rnd = (a,b)=>a+Math.random()*(b-a);
+const KV = {c:null, x:null, w:0, h:0, tema:'semua', tampak:true, t0:0, S:{}};
+function ukurKanvas(){
+  const c=KV.c, dpr=Math.min(2,window.devicePixelRatio||1), r=c.getBoundingClientRect();
+  KV.w=r.width; KV.h=r.height; c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr); KV.x.setTransform(dpr,0,0,dpr,0,0);
+}
+function bintang(x, r){ x.beginPath(); for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, d=i%2?r*.45:r; x.lineTo(Math.cos(a)*d,Math.sin(a)*d); } x.closePath(); }
+function gelembung(w,h,awal){ return {x:rnd(0,w), y:awal?rnd(0,h):h*.9, r:rnd(4,16), vy:-rnd(.3,.9), ph:rnd(0,6.28), c:['#FFD1E8','#FFD9A8','#E9C6FF'][Math.floor(rnd(0,3))]}; }
+function bara(w,h,awal){ const life=rnd(80,170); return {x:rnd(0,w), y:awal?rnd(h*.3,h):h-6, vx:rnd(-.3,.3), vy:-rnd(.6,1.8), s:rnd(2.5,7), l:awal?rnd(0,life):0, life, ph:rnd(0,6.28), c:Math.random()<.6?'255,170,40':'255,235,200'}; }
+const ease=k=>1-Math.pow(1-k,3), lerp=(a,b,k)=>a+(b-a)*k, jepit=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mulaiAdegan(tema){   // menyiapkan isi adegan sesuai ukuran header
+  const w=KV.w, h=KV.h, N=innerWidth<720?.6:1, ju=n=>Math.max(3,Math.round(n*N)), S={};
+  if(tema==='photomatics'){
+    S.p=Array.from({length:ju(12)},(_,i)=>{ const z=rnd(.3,1); return {x:rnd(0,w), y:rnd(0,h), z, s:10+z*20, vy:-(.08+z*.25), ph:rnd(0,6.28), rot:rnd(-.5,.5), c:['#1B3BE5','#F0413A','#0A1A6B'][i%3]}; });
+    S.siklus=-1; S.fl=0; S.sudahKilat=false; S.tx=w*.65; S.ty=h*.45; S.sx=w*.3; S.sy=h*.4;
+  } else if(tema==='haus'){
+    S.b=Array.from({length:ju(14)},()=>gelembung(w,h,true));
+    S.m=Array.from({length:ju(5)},()=>({x:rnd(0,w), ph:rnd(0,6.28), s:rnd(5,8), v:rnd(.05,.15)}));
+    S.ice=Array.from({length:ju(4)},()=>({x:rnd(0,w), ph:rnd(0,6.28), s:rnd(18,28), v:rnd(.04,.1)}));
+    S.drop=[]; S.sp=[]; S.ring=[]; S.nd=40;
+  } else if(tema==='mixue'){
+    S.f=Array.from({length:ju(55)},()=>{ const z=rnd(.2,1); return {x:rnd(0,w), y:rnd(0,h), z, s:1+z*3.4, vy:.25+z*.8, ph:rnd(0,6.28)}; });
+    S.s=Array.from({length:ju(6)},()=>({x:rnd(0,w), y:rnd(.08,.6)*h, s:rnd(7,12), ph:rnd(0,6.28)}));
+    S.tab=Array.from({length:ju(28)},()=>({x:rnd(0,w), y:rnd(0,h), vy:rnd(.4,1.1), rot:rnd(0,6.28), vr:rnd(-.05,.05), ph:rnd(0,6.28), c:['#FFD23F','#3A86FF','#fff','#FF7B9C','#7BDFF2'][Math.floor(rnd(0,5))]}));
+    S.dr=Array.from({length:Math.ceil(w/80)},(_,i)=>({x:(i+rnd(.25,.75))*80, mx:rnd(35,95), sp:rnd(.0006,.0014), ph:rnd(0,6.28), r:rnd(6,10)})); S.td=[];
+  } else if(tema==='kfc'){
+    S.e=Array.from({length:ju(30)},()=>bara(w,h,true));
+    S.c=Array.from({length:ju(22)},()=>({x:rnd(0,w), y:rnd(-h*.5,h), vy:rnd(.7,1.8), rot:rnd(0,6.28), vr:rnd(-.05,.05), s:rnd(5,11), ph:rnd(0,6.28), pts:Array.from({length:6},()=>rnd(.6,1))}));
+    S.st=Array.from({length:ju(6)},()=>({x:rnd(.05,.95)*w, ph:rnd(0,6.28), sp:rnd(.0004,.0009)}));
+  } else {
+    S.bar=Array.from({length:Math.ceil(w/22)},()=>({ph:rnd(0,6.28), sp:rnd(.0008,.0022), amp:rnd(.4,1)}));
+    S.k=Array.from({length:ju(6)},()=>({x:rnd(0,w), y:rnd(0,h), vy:-rnd(.1,.3), ph:rnd(0,6.28), s:rnd(18,34)}));
+  }
+  KV.S=S;
+}
+// Photomatics: jendela bidik kamera, autofokus mengunci, hitung mundur 3-2-1, kilat, lalu foto polaroid jatuh dan "tercetak"
+function adegPhoto(x,w,h,S,t,dt){
+  S.p.forEach(p=>{
+    p.ph+=.01*dt; p.x+=Math.sin(p.ph)*.2*p.z*dt; p.y+=p.vy*dt; if(p.y<-60){ p.y=h+60; p.x=rnd(0,w); }
+    x.save(); x.translate(p.x,p.y); x.rotate(p.rot+Math.sin(p.ph)*.15); x.globalAlpha=.12+.3*p.z; x.fillStyle='#fff'; x.fillRect(-p.s/2,-p.s/2,p.s,p.s*1.22);
+    x.fillStyle=p.c; x.fillRect(-p.s*.4,-p.s*.4,p.s*.8,p.s*.72); x.restore();
+  });
+  x.strokeStyle='rgba(255,255,255,.75)'; x.lineWidth=2.5; const m=16, L=28;   // sudut jendela bidik
+  [[m,m,1,1],[w-m,m,-1,1],[m,h-m-12,1,-1],[w-m,h-m-12,-1,-1]].forEach(([cx,cy,sx,sy])=>{ x.beginPath(); x.moveTo(cx,cy+sy*L); x.lineTo(cx,cy); x.lineTo(cx+sx*L,cy); x.stroke(); });
+  const T=9000, ph=t%T, sk=Math.floor(t/T), sc=innerWidth<720?.7:1;
+  if(sk!==S.siklus){ S.siklus=sk; S.sx=S.tx; S.sy=S.ty; S.tx=rnd(innerWidth<720?.5:.66,.84)*w; S.ty=rnd(.28,.5)*h; S.sudahKilat=false; }
+  if(ph<3400){   // autofokus: kotak fokus mencari lalu mengunci (berkedip hijau)
+    const k=ease(jepit(ph/1800,0,1)), fx=lerp(S.sx,S.tx,k), fy=lerp(S.sy,S.ty,k), sz=lerp(150,72,k)*sc, kunci=ph>=1800&&ph<2600;
+    const wr=kunci?(Math.floor(ph/130)%2?'rgba(140,255,192,.95)':'rgba(255,255,255,.2)'):'rgba(255,255,255,.85)', c=sz*.28;
+    x.strokeStyle=wr; x.lineWidth=2.5;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{ const px=fx+a*sz/2, py=fy+b*sz/2; x.beginPath(); x.moveTo(px,py-b*c); x.lineTo(px,py); x.lineTo(px-a*c,py); x.stroke(); });
+    x.fillStyle=wr; x.font='700 11px sans-serif'; x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(kunci?'AF ✓':'AF',fx+sz/2+6,fy-sz/2+10);
+  }
+  if(ph>=3400 && ph<5500){   // hitung mundur 3, 2, 1
+    const i=Math.floor((ph-3400)/700), k=((ph-3400)%700)/700;
+    x.save(); x.translate(S.tx,S.ty); x.globalAlpha=(1-k)*.7+.1; const s2=(1.3-.3*ease(k))*sc; x.scale(s2,s2);
+    x.fillStyle='#fff'; x.font='800 110px Archivo,"Arial Black",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(String(3-i),0,0); x.restore();
+  }
+  if(ph>=5500 && !S.sudahKilat){ S.sudahKilat=true; S.fl=1; }
+  if(S.fl>.02){   // kilat
+    x.fillStyle='rgba(255,255,255,'+(S.fl*.12)+')'; x.fillRect(0,0,w,h);   // kilat lembut agar judul tetap terbaca
+    const g=x.createRadialGradient(S.tx,S.ty,0,S.tx,S.ty,260); g.addColorStop(0,'rgba(255,255,255,'+S.fl+')'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h);
+    S.fl*=Math.pow(.93,dt);
+  }
+  if(ph>=5600){   // polaroid jatuh, berayun, lalu warnanya "muncul" perlahan
+    const k=(ph-5600)/3400, yy=lerp(-170,S.ty,ease(jepit(k*4,0,1))), sw=Math.sin(k*16)*.14*(1-jepit(k*2,0,1)), dev=jepit((k-.1)/.55,0,1), al=1-jepit((k-.86)/.14,0,1);
+    x.save(); x.translate(S.tx,yy); x.scale(sc,sc); x.rotate(sw); x.globalAlpha=al; x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=18; x.fillStyle='#fff'; x.fillRect(-56,-66,112,132); x.shadowBlur=0;
+    const g=x.createLinearGradient(-48,-58,48,34); g.addColorStop(0,'#1B3BE5'); g.addColorStop(.55,'#7C3AED'); g.addColorStop(1,'#F0413A'); x.fillStyle=g; x.fillRect(-48,-58,96,96);
+    x.fillStyle='rgba(255,255,255,'+(.95*(1-dev))+')'; x.fillRect(-48,-58,96,96);
+    x.fillStyle='rgba(255,255,255,'+(.5*dev)+')'; x.beginPath(); x.arc(0,-22,14,0,6.283); x.fill(); x.fillRect(-22,-4,44,34); x.restore();
+  }
+}
+// Haus: ombak bergoyang, es batu mengapung, mutiara boba jatuh dan memercik, gelembung naik
+function adegHaus(x,w,h,S,t,dt){
+  const lv=.84+Math.sin(t*.0004)*.012, surf=xx=>h*(lv+.04)+Math.sin(xx*.011+t*.0009)*10;
+  [[-.04,10,.011,.0009,.22,'#fff'],[.01,13,.008,-.0007,.20,'#FFD9A8'],[.06,9,.015,.0012,.34,'#fff']].forEach(([off,amp,k,sp,al,col])=>{
+    x.globalAlpha=al; x.fillStyle=col; x.beginPath(); x.moveTo(0,h);
+    for(let i=0;i<=w+12;i+=12) x.lineTo(i,h*(lv+off)+Math.sin(i*k+t*sp)*amp);
+    x.lineTo(w,h); x.closePath(); x.fill();
+  });
+  x.globalAlpha=1;
+  S.b.forEach((b,i)=>{
+    b.ph+=.03*dt; b.y+=b.vy*dt; b.x+=Math.sin(b.ph)*.4*dt; if(b.y<-20){ S.b[i]=gelembung(w,h,false); return; }
+    x.save(); x.translate(b.x,b.y); x.globalAlpha=.9*Math.min(1,Math.max(0,b.y/(h*.35)));
+    const g=x.createRadialGradient(-b.r*.3,-b.r*.3,1,0,0,b.r); g.addColorStop(0,'rgba(255,255,255,.85)'); g.addColorStop(.5,b.c+'66'); g.addColorStop(1,b.c+'22');
+    x.fillStyle=g; x.strokeStyle='rgba(255,255,255,.8)'; x.lineWidth=1.5; x.beginPath(); x.arc(0,0,b.r,0,6.283); x.fill(); x.stroke();
+    x.fillStyle='rgba(255,255,255,.95)'; x.beginPath(); x.arc(-b.r*.35,-b.r*.35,b.r*.18,0,6.283); x.fill(); x.restore();
+  });
+  S.ice.forEach(c=>{   // es batu mengapung di permukaan
+    c.x+=c.v*dt; if(c.x>w+30) c.x=-30;
+    x.save(); x.translate(c.x,surf(c.x)-c.s*.25+Math.sin(t*.002+c.ph)*3); x.rotate(Math.sin(t*.0008+c.ph)*.25);
+    x.globalAlpha=.4; x.fillStyle='#fff'; x.strokeStyle='rgba(255,255,255,.9)'; x.lineWidth=1.5; rrect(x,-c.s/2,-c.s/2,c.s,c.s,c.s*.2); x.fill(); x.stroke();
+    x.globalAlpha=.7; x.beginPath(); x.moveTo(-c.s*.3,-c.s*.2); x.lineTo(-c.s*.1,-c.s*.3); x.stroke(); x.restore();
+  });
+  S.m.forEach(m=>{   // mutiara boba terombang-ambing
+    m.x+=m.v*dt; if(m.x>w+10) m.x=-10; const y=surf(m.x)-2+Math.sin(t*.0017+m.ph)*3;
+    x.fillStyle='#2A0A3A'; x.beginPath(); x.arc(m.x,y,m.s,0,6.283); x.fill(); x.fillStyle='rgba(255,255,255,.7)'; x.beginPath(); x.arc(m.x-m.s*.3,y-m.s*.3,m.s*.25,0,6.283); x.fill();
+  });
+  S.nd-=dt; if(S.nd<=0){ S.nd=rnd(60,120); S.drop.push({x:rnd(.1,.9)*w, y:-12, vy:0, s:rnd(5,8)}); }
+  S.drop=S.drop.filter(d=>{   // mutiara jatuh ke air: percikan dan riak
+    d.vy+=.28*dt; d.y+=d.vy*dt; const ys=surf(d.x);
+    if(d.y>=ys){ for(let i=0;i<9;i++) S.sp.push({x:d.x,y:ys,vx:rnd(-2.2,2.2),vy:-rnd(2.5,5.5),l:0}); S.ring.push({x:d.x,y:ys,r:3,a:.8}); S.m.push({x:d.x,ph:rnd(0,6.28),s:d.s,v:rnd(.05,.15)}); if(S.m.length>12) S.m.shift(); return false; }
+    x.fillStyle='#2A0A3A'; x.beginPath(); x.arc(d.x,d.y,d.s,0,6.283); x.fill(); x.fillStyle='rgba(255,255,255,.7)'; x.beginPath(); x.arc(d.x-d.s*.3,d.y-d.s*.3,d.s*.25,0,6.283); x.fill(); return true;
+  });
+  S.sp=S.sp.filter(s=>{ s.vy+=.2*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.l+=dt; if(s.l>50) return false; x.globalAlpha=1-s.l/50; x.fillStyle='#fff'; x.beginPath(); x.arc(s.x,s.y,2.2,0,6.283); x.fill(); x.globalAlpha=1; return true; });
+  S.ring=S.ring.filter(r=>{ r.r+=.9*dt; r.a-=.012*dt; if(r.a<=0) return false; x.strokeStyle='rgba(255,255,255,'+r.a+')'; x.lineWidth=1.5; x.beginPath(); x.ellipse(r.x,r.y,r.r,r.r*.28,0,0,6.283); x.stroke(); return true; });
+}
+function rrect(x,px,py,w,h,r){ x.beginPath(); x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); }
+// Mixue: es krim meleleh menetes dari atas, sprinkle warna-warni, salju berlapis, bukit salju, bintang
+function adegMixue(x,w,h,S,t,dt){
+  const angin=Math.sin(t*.0004)*.5;
+  S.tab.forEach(s=>{   // sprinkle jatuh sambil berputar
+    s.ph+=.02*dt; s.y+=s.vy*dt; s.x+=Math.sin(s.ph)*.3*dt; s.rot+=s.vr*dt; if(s.y>h+10){ s.y=-10; s.x=rnd(0,w); }
+    x.save(); x.translate(s.x,s.y); x.rotate(s.rot); x.globalAlpha=.85; x.fillStyle=s.c; rrect(x,-5,-1.8,10,3.6,1.8); x.fill(); x.restore();
+  });
+  S.f.forEach(f=>{
+    f.ph+=.015*dt; f.y+=f.vy*dt; f.x+=(angin*(.3+f.z)+Math.sin(f.ph)*.25)*dt;
+    if(f.y>h+10){ f.y=-10; f.x=rnd(0,w); } if(f.x>w+10) f.x=-10; if(f.x<-10) f.x=w+10;
+    x.globalAlpha=.35+.55*f.z; x.fillStyle='#fff'; if(f.z>.65){ x.shadowColor='#fff'; x.shadowBlur=f.s*1.5; } else x.shadowBlur=0;
+    x.beginPath(); x.arc(f.x,f.y,f.s,0,6.283); x.fill();
+  });
+  x.shadowBlur=0;
+  S.s.forEach(s=>{ s.ph+=.03*dt; x.save(); x.translate(s.x,s.y); x.rotate(s.ph*.3); x.globalAlpha=.3+.7*Math.abs(Math.sin(s.ph)); x.fillStyle='#F6B93B'; x.shadowColor='#F6B93B'; x.shadowBlur=12; bintang(x,s.s); x.fill(); x.restore(); });
+  [['#FFE3E5',.6,16,.007,.0004],['#fff',.92,12,.011,-.0006]].forEach(([col,al,amp,k,sp])=>{
+    x.globalAlpha=al; x.fillStyle=col; x.beginPath(); x.moveTo(0,h);
+    for(let i=0;i<=w+10;i+=10) x.lineTo(i,h-10-amp*(1+Math.sin(i*k+t*sp)));
+    x.lineTo(w,h); x.closePath(); x.fill();
+  });
+  x.globalAlpha=.6; x.fillStyle='#FF9DB0'; x.fillRect(0,0,w,7);   // es krim stroberi meleleh dari tepi atas
+  S.dr.forEach(d=>{
+    const len=d.mx*(.35+.65*(.5+.5*Math.sin(t*d.sp+d.ph)));
+    x.globalAlpha=.6; x.beginPath(); x.moveTo(d.x-d.r,0); x.lineTo(d.x-d.r,len); x.arc(d.x,len,d.r,Math.PI,0,true); x.lineTo(d.x+d.r,0); x.closePath(); x.fill();
+    x.globalAlpha=.7; x.fillStyle='rgba(255,255,255,.8)'; x.beginPath(); x.arc(d.x-d.r*.3,len-d.r*.3,d.r*.25,0,6.283); x.fill(); x.fillStyle='#FF9DB0';
+    if(len>d.mx*.93 && Math.random()<.02) S.td.push({x:d.x,y:len+d.r,vy:0,a:.7});
+  });
+  S.td=S.td.filter(q=>{ q.vy+=.15*dt; q.y+=q.vy*dt; q.a-=.008*dt; if(q.a<=0||q.y>h) return false; x.globalAlpha=q.a; x.fillStyle='#FF9DB0'; x.beginPath(); x.ellipse(q.x,q.y,3,4.5,0,0,6.283); x.fill(); return true; });
+  x.globalAlpha=1;
+}
+// KFC: sinar berdenyut dan berputar, remah ayam renyah jatuh, uap naik, percikan api berpendar
+function adegKfc(x,w,h,S,t,dt){
+  const L=innerWidth<720?72:112, cx=w-16-L/2, cy=h-L/2, R=Math.hypot(w,h);
+  [[20,.00015,R,.08+.05*Math.sin(t*.0022)],[12,-.0001,R*.5,.06]].forEach(([n,sp,rad,al])=>{
+    x.save(); x.translate(cx,cy); x.rotate(t*sp); x.fillStyle='rgba(255,255,255,'+al+')';
+    for(let i=0;i<n;i++){ const a=i*(6.283/n); x.beginPath(); x.moveTo(0,0); x.arc(0,0,rad,a,a+Math.PI/n); x.closePath(); x.fill(); } x.restore();
+  });
+  x.save(); x.globalCompositeOperation='lighter';
+  const g0=x.createRadialGradient(cx,cy,0,cx,cy,230); g0.addColorStop(0,'rgba(255,200,90,'+(.28+.1*Math.sin(t*.003))+')'); g0.addColorStop(1,'rgba(255,200,90,0)'); x.fillStyle=g0; x.fillRect(0,0,w,h); x.restore();
+  x.lineCap='round'; x.lineWidth=16;
+  S.st.forEach(s=>{   // uap hangat naik berkelok
+    const sw=Math.sin(t*s.sp+s.ph); x.strokeStyle='rgba(255,255,255,'+(.07+.04*sw)+')';
+    x.beginPath(); x.moveTo(s.x,h); x.quadraticCurveTo(s.x+sw*-60,h*.72,s.x+sw*40,h*.42); x.stroke();
+  });
+  S.c.forEach(c=>{   // remah ayam goreng renyah
+    c.ph+=.03*dt; c.y+=c.vy*dt; c.x+=Math.sin(c.ph)*.4*dt; c.rot+=c.vr*dt; if(c.y>h+12){ c.y=-12; c.x=rnd(0,w); }
+    x.save(); x.translate(c.x,c.y); x.rotate(c.rot);
+    const g=x.createLinearGradient(0,-c.s,0,c.s); g.addColorStop(0,'#F7CB6B'); g.addColorStop(1,'#C9822B'); x.fillStyle=g; x.strokeStyle='rgba(138,75,18,.55)'; x.lineWidth=1; x.globalAlpha=.9;
+    x.beginPath(); c.pts.forEach((p,i)=>{ const a=i*6.283/6; x.lineTo(Math.cos(a)*c.s*p,Math.sin(a)*c.s*p); }); x.closePath(); x.fill(); x.stroke(); x.restore();
+  });
+  x.save(); x.globalCompositeOperation='lighter';
+  S.e.forEach((e,i)=>{
+    e.l+=dt; e.x+=(e.vx+Math.sin(e.l*.1+e.ph)*.4)*dt; e.y+=e.vy*dt; if(e.l>e.life){ S.e[i]=bara(w,h,false); return; }
+    const k=(1-e.l/e.life)*(.7+.3*Math.sin(e.l*.6)), g=x.createRadialGradient(e.x,e.y,0,e.x,e.y,e.s*3);
+    g.addColorStop(0,'rgba('+e.c+','+(.95*k)+')'); g.addColorStop(1,'rgba(255,60,0,0)'); x.fillStyle=g; x.beginPath(); x.arc(e.x,e.y,e.s*3,0,6.283); x.fill();
+  });
+  x.restore();
+}
+// Semua Brand: equalizer sentimen dan gelembung komentar
+function adegSemua(x,w,h,S,t,dt){
+  const cols=['#1F9D6B','#8A96A8','#D64560'];
+  S.bar.forEach((b,i)=>{ const bh=h*.06+h*.2*(.5+.5*Math.sin(t*b.sp+b.ph))*b.amp; x.globalAlpha=.28; x.fillStyle=cols[i%3]; x.fillRect(i*22,h-bh,14,bh); });
+  S.k.forEach(k=>{
+    k.ph+=.01*dt; k.y+=k.vy*dt; k.x+=Math.sin(k.ph)*.25*dt; if(k.y<-40){ k.y=h+40; k.x=rnd(0,w); }
+    x.globalAlpha=.16; x.fillStyle='#fff'; x.fillRect(k.x-k.s/2,k.y-k.s*.35,k.s,k.s*.7); x.beginPath(); x.moveTo(k.x-k.s*.25,k.y+k.s*.35); x.lineTo(k.x-k.s*.4,k.y+k.s*.6); x.lineTo(k.x,k.y+k.s*.35); x.fill();
+  });
+}
+function gambarAdegan(t, dt){   // menggambar satu frame
+  const x=KV.x, w=KV.w, h=KV.h; x.clearRect(0,0,w,h); x.globalAlpha=1;
+  ({photomatics:adegPhoto, haus:adegHaus, mixue:adegMixue, kfc:adegKfc}[KV.tema]||adegSemua)(x,w,h,KV.S,t,dt);
+  x.globalAlpha=1;
+}
+function loopKanvas(t){
+  requestAnimationFrame(loopKanvas);
+  if(document.hidden || !KV.tampak || !KV.w) return;
+  const dt=Math.min(2.5,(t-KV.t0)/16.67)||1; KV.t0=t; gambarAdegan(t,dt);
+}
+function gantiFx(tema){   // dipanggil saat tema brand berganti
+  if(!KV.c) return;
+  KV.tema=tema; ukurKanvas(); mulaiAdegan(tema);
+}
+function siapFx(){
+  if(matiAnimasi) return;
+  KV.c=$('cHero'); KV.x=KV.c.getContext('2d'); ukurKanvas();
+  const hero=document.querySelector('.hero');
+  if('IntersectionObserver' in window) new IntersectionObserver(es=>{ KV.tampak=es[0].isIntersecting; }).observe(hero);   // berhenti saat header tak terlihat
+  if('ResizeObserver' in window) new ResizeObserver(()=>{ ukurKanvas(); mulaiAdegan(KV.tema); }).observe(hero);
+  const prog=$('progres'); let tunggu=false;   // bilah progres scroll
+  window.addEventListener('scroll',()=>{ if(tunggu) return; tunggu=true; requestAnimationFrame(()=>{ const d=document.documentElement; prog.style.transform='scaleX('+(d.scrollTop/((d.scrollHeight-d.clientHeight)||1)).toFixed(3)+')'; tunggu=false; }); },{passive:true});
+  requestAnimationFrame(loopKanvas);
+}
+function pecahJudul(){   // judul dipecah per huruf agar bisa bergerak satu-satu
+  const h1=document.querySelector('.hero h1'), teks=h1.textContent; let i=0;
+  h1.setAttribute('aria-label',teks); h1.textContent='';
+  teks.split(' ').forEach((kata,wi,arr)=>{
+    const k=buat('span',undefined,'kata-h'); k.setAttribute('aria-hidden','true');
+    [...kata].forEach(ch=>{ const s=buat('span',ch,'huruf'); s.style.setProperty('--i',i++); k.append(s); });
+    h1.append(k); if(wi<arr.length-1) h1.append(document.createTextNode(' '));
+  });
+}
+function aktifkanReveal(){   // bagian muncul pelan saat di-scroll
+  if(matiAnimasi || !('IntersectionObserver' in window)) return;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('tampil'); io.unobserve(e.target); } }),{threshold:0,rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('main > section.card, main > details, main > .g-2').forEach(el=>{ el.classList.add('reveal'); io.observe(el); });
+}
+
+// ===== 7. EVENT =====
+function mulai(){
+  const sel=$('pilihBrand');
+  ['Semua'].concat(BRANDS.map(b=>b.nama)).forEach(n=>{ const o=buat('option',n==='Semua'?'Semua Brand':n); o.value=n; sel.append(o); });
+  sel.addEventListener('change',()=>gantiBrand(sel.value));
+  $('btnAcak').addEventListener('click',ambilSampel);
+  $('pilihRentang').addEventListener('change',()=>renderTren(dataTerpilih()));
+  $('cari').addEventListener('input',()=>renderTabel(dataTerpilih()));
+  $('filterSent').addEventListener('change',()=>renderTabel(dataTerpilih()));
+  $('ujiInput').addEventListener('input',ujiKalimat);
+  $('btnUnduh').addEventListener('click',unduhHasil);
+  $('periodeNarasi').addEventListener('change',()=>renderNarasi(dataTerpilih()));
+  ['es kopinya enak, tapi antrinya lama','tidak enak','gak worth it','mantul banget'].forEach(c=>{ const b=buat('button',c,'tombol sekunder'); b.type='button'; b.addEventListener('click',()=>{ $('ujiInput').value=c; ujiKalimat(); }); $('contohUji').append(b); });
+  BRANDS.forEach(b=>{ const o=buat('option',b.nama); o.value=b.nama; $('brandFile').append(o); });
+  ['Semua'].concat(BRANDS.map(b=>b.nama)).forEach(n=>{   // tombol filter brand (nyaman di HP)
+    const c=buat('button',undefined,'chip'); c.type='button'; c.dataset.brand=n;
+    const bb=BRANDS.find(x=>x.nama===n);
+    if(bb){ const im=buat('img',undefined,'chip-logo'); im.src=bb.logo; im.alt=''; im.onerror=()=>im.remove(); c.append(im); }
+    c.append(document.createTextNode(n==='Semua'?'Semua Brand':n));
+    c.addEventListener('click',()=>gantiBrand(n)); $('chips').append(c);
+  });
+  if(typeof Chart!=='undefined'){   // gaya umum grafik
+    const D=Chart.defaults; D.font.family='"Plus Jakarta Sans",system-ui,sans-serif'; D.color='#5A6785'; D.borderColor='#E6EAF2';
+    D.plugins.legend.labels.usePointStyle=true; D.elements.bar.borderRadius=6; D.elements.line.borderWidth=2.5; D.elements.point.radius=2; D.animation={duration:matiAnimasi?0:900,easing:'easeOutQuart'};
+  }
+  $('btnBrandFile').addEventListener('click',()=>{ if(!tertunda) return; const t=tertunda; tertunda=null; $('pilihFile').hidden=true; muatBaris(t.baris,t.sumber,false,{brandTetap:$('brandFile').value}); });
+  $('btnUnggah').addEventListener('click',()=>$('fileCsv').click());
+  $('fileCsv').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) bacaCsv(f,false,false); e.target.value=''; });
+  infoKamus();
+  pecahJudul();
+  siapFx();
+  render();
+  aktifkanReveal();
+  bacaCsv('data.csv', DATA_DUMMY, true);
+}
+mulai();
+</script>
+</body>
+</html>
